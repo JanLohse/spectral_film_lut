@@ -241,7 +241,12 @@ jobs:
               AppDir/spectral_film_lut.png
             install -Dm644 src/spectral_film_lut/resources/spectral_film_lut_512.png \
               AppDir/usr/share/icons/hicolor/512x512/apps/spectral_film_lut.png
-            XCB_PLUGIN="AppDir/usr/bin/_internal/PySide6/Qt6/plugins/platforms/libqxcb.so"
+            XCB_PLUGIN="$(find AppDir/usr/bin/_internal -type f \
+              -path '*/platforms/libqxcb.so' -print -quit)"
+            if [[ -z "$XCB_PLUGIN" ]]; then
+              echo "PySide6 XCB platform plugin (libqxcb.so) not found in the PyInstaller bundle" >&2
+              exit 1
+            fi
             ldd "$XCB_PLUGIN" \
               | awk '/=> \// { print $3 } /^\/lib/ { print $1 }' \
               | sort -u \
