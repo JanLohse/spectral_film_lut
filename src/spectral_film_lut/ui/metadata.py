@@ -1,7 +1,7 @@
 """Build film-stock metadata used by the GUI selectors."""
 
 import numpy as np
-from PyQt6.QtGui import QImage
+from PySide6.QtGui import QImage
 
 
 def build_filmstock_info(filmstocks: dict) -> dict:

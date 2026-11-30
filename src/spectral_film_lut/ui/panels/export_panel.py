@@ -3,7 +3,7 @@
 from typing import get_args
 
 import numpy as np
-from PyQt6.QtWidgets import QCheckBox
+from PySide6.QtWidgets import QCheckBox
 
 from spectral_film_lut.core.color_space import COLOR_SPACES, GAMMA_FUNCTIONS
 from spectral_film_lut.core.xy_lut import UpsampleMethod

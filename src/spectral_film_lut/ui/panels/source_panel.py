@@ -8,8 +8,8 @@ from spectral_film_lut.ui.widgets.controls import FileSelector, Slider, SliderLo
 
 def build_preview_and_source_panel(window, left_layout, add_option) -> None:
     """Build the preview label and scene-input controls."""
-    from PyQt6.QtCore import QSize, Qt
-    from PyQt6.QtWidgets import QLabel, QSizePolicy
+    from PySide6.QtCore import QSize, Qt
+    from PySide6.QtWidgets import QLabel, QSizePolicy
 
     window.image = QLabel("Select a reference image for the preview")
     window.image.setAlignment(Qt.AlignmentFlag.AlignCenter)

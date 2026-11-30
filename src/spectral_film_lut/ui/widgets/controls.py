@@ -7,7 +7,8 @@ from pathlib import Path
 
 import colour
 import numpy as np
-from PyQt6.QtCore import (
+from PySide6.QtCore import (
+    Property,
     QEasingCurve,
     QObject,
     QPointF,
@@ -18,11 +19,10 @@ from PyQt6.QtCore import (
     QSize,
     Qt,
     QTimer,
-    pyqtProperty,
-    pyqtSignal,
-    pyqtSlot,
+    Signal,
+    Slot,
 )
-from PyQt6.QtGui import (
+from PySide6.QtGui import (
     QBrush,
     QColor,
     QFontMetrics,
@@ -31,7 +31,7 @@ from PyQt6.QtGui import (
     QPainterPath,
     QWheelEvent,
 )
-from PyQt6.QtWidgets import (
+from PySide6.QtWidgets import (
     QComboBox,
     QFileDialog,
     QFrame,
@@ -173,7 +173,7 @@ class WideComboBox(QComboBox):
         self._color = QColor(color)
         self.setStyleSheet(self._build_stylesheet(self._color, self._text_color))
 
-    color = pyqtProperty(QColor, fget=getColor, fset=setColor)
+    color = Property(QColor, fget=getColor, fset=setColor)
 
     @staticmethod
     def _build_stylesheet(bg_color: QColor, text_color: QColor) -> str:
@@ -209,10 +209,10 @@ class WorkerSignals(QObject):
 
     """
 
-    finished = pyqtSignal()
-    error = pyqtSignal(tuple)
-    result = pyqtSignal(object)
-    progress = pyqtSignal(float)
+    finished = Signal()
+    error = Signal(tuple)
+    result = Signal(object)
+    progress = Signal(float)
 
 
 class Worker(QRunnable):
@@ -238,7 +238,7 @@ class Worker(QRunnable):
         # Add the callback to our kwargs
         self.kwargs["progress_callback"] = self.signals.progress
 
-    @pyqtSlot()
+    @Slot()
     def run(self):
         """Execute the worker callback and emit its signals."""
         try:
@@ -356,7 +356,7 @@ class CoreGradientSlider(QSlider):
             # Fallback simple gradient if color library is missing during testing
             self.gradient = [(0.0, QColor("#300000")), (1.0, QColor("#700000"))]
 
-    @pyqtProperty(float)
+    @Property(float)
     def hoverProgress(self):
         """Return the current hover animation progress."""
         return self._hoverProgress
@@ -367,12 +367,12 @@ class CoreGradientSlider(QSlider):
         self._hoverProgress = value
         self.update()
 
-    @pyqtProperty(float)
+    @Property(float)
     def visualValue(self):
         """Return the animated visual value."""
         return self._visualValue
 
-    @pyqtProperty(float)
+    @Property(float)
     def _visualValue_prop(self):
         return self._visualValue
 
@@ -662,7 +662,7 @@ class CoreGradientSlider(QSlider):
 class BaseSliderWidget(QWidget):
     """Abstract base container to unify scroll, wheel tracking, and styling metrics."""
 
-    valueChanged = pyqtSignal(float)
+    valueChanged = Signal(float)
 
     def __init__(self, continuous=True, *args, **kwargs):
         """Initialize the shared slider layout and interactions."""
@@ -948,7 +948,7 @@ class AnimatedButton(QPushButton):
         self._color = QColor(color)
         self.setStyleSheet(self._build_stylesheet(self._color, self._text_color))
 
-    color = pyqtProperty(QColor, fget=getColor, fset=setColor)
+    color = Property(QColor, fget=getColor, fset=setColor)
 
     @staticmethod
     def _build_stylesheet(bg_color: QColor, text_color: QColor) -> str:
@@ -1057,7 +1057,7 @@ class AnimatedToolButton(QToolButton):
         self._color = QColor(color)
         self.setStyleSheet(self._build_stylesheet(self._color, self._text_color))
 
-    color = pyqtProperty(QColor, fget=getColor, fset=setColor)
+    color = Property(QColor, fget=getColor, fset=setColor)
 
     @staticmethod
     def _build_stylesheet(bg_color: QColor, text_color: QColor) -> str:
@@ -1120,7 +1120,7 @@ class HoverLineEdit(QLineEdit):
         self._color = QColor(color)
         self.setStyleSheet(self._build_stylesheet(self._color))
 
-    color = pyqtProperty(QColor, fget=getColor, fset=setColor)
+    color = Property(QColor, fget=getColor, fset=setColor)
 
     def _build_stylesheet(self, color: QColor) -> str:
         bg = qcolor_to_rgba_string(color)
@@ -1162,7 +1162,7 @@ class StyledPill(QWidget):
         self.baseline_pad_x = pad_x
         self.baseline_pad_y = pad_y
 
-    @pyqtProperty(float)
+    @Property(float)
     def hoverProgress(self):
         """Return the pill's hover animation progress."""
         return self._hover_progress
@@ -1201,7 +1201,7 @@ class StyledPill(QWidget):
 class ModeSelector(QWidget):
     """Provide an animated, exclusive text-based mode selector."""
 
-    currentTextChanged = pyqtSignal(str)
+    currentTextChanged = Signal(str)
 
     def __init__(
         self,
@@ -1292,7 +1292,7 @@ class ModeSelector(QWidget):
                 self._buttons[0].setChecked(True)
                 self._current = self._buttons[0].text()
 
-    @pyqtProperty(float)
+    @Property(float)
     def animProgress(self):
         """Return the selector's slide animation progress."""
         return self._anim_progress

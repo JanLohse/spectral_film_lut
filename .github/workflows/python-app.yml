@@ -241,7 +241,7 @@ jobs:
               AppDir/spectral_film_lut.png
             install -Dm644 src/spectral_film_lut/resources/spectral_film_lut_512.png \
               AppDir/usr/share/icons/hicolor/512x512/apps/spectral_film_lut.png
-            XCB_PLUGIN="AppDir/usr/bin/_internal/PyQt6/Qt6/plugins/platforms/libqxcb.so"
+            XCB_PLUGIN="AppDir/usr/bin/_internal/PySide6/Qt6/plugins/platforms/libqxcb.so"
             ldd "$XCB_PLUGIN" \
               | awk '/=> \// { print $3 } /^\/lib/ { print $1 }' \
               | sort -u \

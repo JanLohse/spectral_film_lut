@@ -8,9 +8,9 @@ from functools import lru_cache
 
 import imageio.v3 as iio
 import numpy as np
-from PyQt6.QtCore import QSize, Qt, QThreadPool
-from PyQt6.QtGui import QAction, QIcon, QImage, QPixmap
-from PyQt6.QtWidgets import (
+from PySide6.QtCore import QSize, Qt, QThreadPool
+from PySide6.QtGui import QAction, QIcon, QImage, QPixmap
+from PySide6.QtWidgets import (
     QFileDialog,
     QGridLayout,
     QHBoxLayout,
@@ -81,7 +81,7 @@ class MainWindow(QMainWindow):
         def add_option(control, name=None, default=None, setter=None, tool_tip=None):
             self.side_counter += 1
             sidelayout.addWidget(control, self.side_counter, 1)
-            from PyQt6.QtWidgets import QLabel
+            from PySide6.QtWidgets import QLabel
 
             label = QLabel(name)
             label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)

@@ -47,7 +47,7 @@ def load_ui(
     splash_screen.close()
 
     if exit_immediately:
-        from PyQt6.QtCore import QTimer
+        from PySide6.QtCore import QTimer
 
         QTimer.singleShot(1000, app.quit)
 

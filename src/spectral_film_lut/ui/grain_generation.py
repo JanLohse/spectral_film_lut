@@ -10,9 +10,9 @@ import cv2 as cv
 import imageio
 import imageio.v3 as iio
 import numpy as np
-from PyQt6.QtCore import QRegularExpression, Qt
-from PyQt6.QtGui import QIntValidator, QRegularExpressionValidator
-from PyQt6.QtWidgets import (
+from PySide6.QtCore import QRegularExpression, Qt
+from PySide6.QtGui import QIntValidator, QRegularExpressionValidator
+from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
     QDialog,

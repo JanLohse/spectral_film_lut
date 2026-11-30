@@ -1,7 +1,7 @@
 """Film-stock and print-control panel."""
 
 import numpy as np
-from PyQt6.QtWidgets import QCheckBox, QHBoxLayout, QWidget
+from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QWidget
 
 from spectral_film_lut.ui.filmstock_selector import FilmStockSelector
 from spectral_film_lut.ui.metadata import build_filmstock_info

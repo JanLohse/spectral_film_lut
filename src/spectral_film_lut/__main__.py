@@ -4,8 +4,8 @@ import ctypes
 import multiprocessing
 import sys
 
-from PyQt6.QtCore import QSize
-from PyQt6.QtGui import QIcon
+from PySide6.QtCore import QSize
+from PySide6.QtGui import QIcon
 
 from spectral_film_lut import BASE_DIR, __version__
 from spectral_film_lut.ui.splash import launch_splash_screen
