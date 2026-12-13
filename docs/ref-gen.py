@@ -1,5 +1,6 @@
 """Generate API reference pages for documentation."""
 
+from collections.abc import Iterator
 from pathlib import Path
 
 PROJECT_NAME = "spectral_film_lut"
@@ -70,7 +71,7 @@ SRC_DIR = Path("src") / PROJECT_NAME
 OUT_DIR = Path("docs/reference")
 
 
-def iter_modules():
+def iter_modules() -> Iterator[Path]:
     """Yield source modules that should have reference pages."""
     for py_file in sorted(SRC_DIR.rglob("*.py")):
         if py_file.name.startswith("_") and py_file.name != "__init__.py":
@@ -85,7 +86,7 @@ def format_title(name: str) -> str:
     return " ".join(formatted)
 
 
-def get_paths(py_file: Path):
+def get_paths(py_file: Path) -> tuple[str, Path, str]:
     """Resolve the module name and output path for a source file."""
     rel = py_file.relative_to(SRC_DIR)
 
@@ -126,7 +127,7 @@ def get_tags(name: str) -> list[str]:
     return sorted(tags)
 
 
-def get_icon(all_names: str, tags: list[str]):
+def get_icon(all_names: str, tags: list[str]) -> str:
     """Return the Zensical icon frontmatter for a reference page."""
     if "reference" in all_names:
         return "icon: lucide/book-open-text\n"
@@ -138,7 +139,7 @@ def get_icon(all_names: str, tags: list[str]):
     return ""
 
 
-def write_file(py_file: Path):
+def write_file(py_file: Path) -> None:
     """Write the reference page for one source module."""
     module, out_file, display_name = get_paths(py_file)
 
@@ -157,14 +158,14 @@ def write_file(py_file: Path):
     out_file.write_text(content, encoding="utf-8")
 
 
-def clean_output():
+def clean_output() -> None:
     """Remove previously generated reference pages."""
     if OUT_DIR.exists():
         for f in OUT_DIR.rglob("*.md"):
             f.unlink()
 
 
-def main():
+def main() -> None:
     """Clean and regenerate all API reference pages."""
     clean_output()
 

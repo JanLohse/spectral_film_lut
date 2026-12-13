@@ -1,4 +1,4 @@
-"""Smoke-test the application entry point in a headless environment."""
+"""Tests for the application entry point in a headless environment."""
 
 import pytest
 

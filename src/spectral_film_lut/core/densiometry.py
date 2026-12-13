@@ -310,7 +310,7 @@ APD = {
 
 
 def interpolate_status_density(
-    status: list[dict[int, float]], spectral_shape=SPECTRAL_SHAPE
+    status: list[dict[int, float]], spectral_shape: colour.SpectralShape = SPECTRAL_SHAPE
 ) -> np.ndarray:
     """Convert logarithmic status density values to a normalized linear density matrix.
 
@@ -355,7 +355,11 @@ DENSITY_MEASURE = Literal["status_a", "status_m", "apd", "absolute", "bw"]
 """The available density measures."""
 
 
-def wavelength_argmax(distribution: colour.SpectralDistribution, low=None, high=None) -> int:
+def wavelength_argmax(
+    distribution: colour.SpectralDistribution,
+    low: float | None = None,
+    high: float | None = None,
+) -> int:
     """Get the wavelength of maximum value within an optional range.
 
     Args:
@@ -374,7 +378,11 @@ def wavelength_argmax(distribution: colour.SpectralDistribution, low=None, high=
     return peak
 
 
-def wavelength_argmin(distribution: colour.SpectralDistribution, low=None, high=None) -> int:
+def wavelength_argmin(
+    distribution: colour.SpectralDistribution,
+    low: float | None = None,
+    high: float | None = None,
+) -> int:
     """Get the wavelength of minimum value within an optional range.
 
     Args:
@@ -393,7 +401,9 @@ def wavelength_argmin(distribution: colour.SpectralDistribution, low=None, high=
     return peak
 
 
-def construct_spectral_density(ref_density: colour.SpectralDistribution, sigma=20) -> np.ndarray:
+def construct_spectral_density(
+    ref_density: colour.SpectralDistribution, sigma: float = 20
+) -> np.ndarray:
     """Split a reference density curve into separate layers using local extrema.
 
     Args:
@@ -727,7 +737,7 @@ def output_to_density(
     if x0 is None:
         x0 = np.zeros(n)
 
-    def residual(x):
+    def residual(x: np.ndarray) -> np.ndarray:
         s = 10 ** -(x @ a.T)  # shape (m,)
         y_pred = s @ b  # shape (p,)
         return y_pred - y

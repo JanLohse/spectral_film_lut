@@ -46,7 +46,7 @@ def _load_image_data(src):
 class MainWindow(QMainWindow):
     """The main window of Raw2Film."""
 
-    def __init__(self, filmstocks):
+    def __init__(self, filmstocks) -> None:
         """Initialize the main window and its controls."""
         super().__init__()
 
@@ -78,7 +78,7 @@ class MainWindow(QMainWindow):
 
         self.side_counter = -1
 
-        def add_option(control, name=None, default=None, setter=None, tool_tip=None):
+        def add_option(control, name=None, default=None, setter=None, tool_tip=None) -> None:
             self.side_counter += 1
             sidelayout.addWidget(control, self.side_counter, 1)
             from PySide6.QtWidgets import QLabel
@@ -144,7 +144,7 @@ class MainWindow(QMainWindow):
 
         self.threadpool = QThreadPool()
 
-    def resizeEvent(self, event):
+    def resizeEvent(self, event) -> None:
         """Refresh the preview after the window is resized."""
         self.update_preview()
         super().resizeEvent(event)
@@ -155,7 +155,7 @@ class MainWindow(QMainWindow):
         kwargs = settings.create_kwargs(name=name, cube=cube)
         return create_lut(**kwargs)
 
-    def lights_changed(self, value):
+    def lights_changed(self, value) -> None:
         """Apply a light setting change and refresh the preview."""
         if self.link_lights.isChecked():
             if (
@@ -178,7 +178,7 @@ class MainWindow(QMainWindow):
         else:
             self.parameter_changed()
 
-    def print_light_changed(self):
+    def print_light_changed(self) -> None:
         """Update control availability after changing the print light."""
         if (
             self.print_selector.currentText() == "None"
@@ -195,22 +195,22 @@ class MainWindow(QMainWindow):
             self.link_lights.setDisabled(False)
         self.parameter_changed()
 
-    def print_output(self, s):
+    def print_output(self, s) -> None:
         """Handle print output notifications."""
         return
 
-    def update_finished(self):
+    def update_finished(self) -> None:
         """Allow preview updates to run after the worker finishes."""
         self.running = False
         if self.waiting:
             self.waiting = False
             self.parameter_changed()
 
-    def progress_fn(self, n):
+    def progress_fn(self, n) -> None:
         """Handle preview progress updates."""
         return
 
-    def parameter_changed(self):
+    def parameter_changed(self) -> None:
         """Queue a preview refresh when a parameter changes."""
         if self.running:
             self.waiting = True
@@ -227,7 +227,7 @@ class MainWindow(QMainWindow):
         """Load and normalize image data from a source path."""
         return _load_image_data(src)
 
-    def update_preview(self, verbose=False, *args, **kwargs):
+    def update_preview(self, verbose=False, *args, **kwargs) -> None:
         """Apply the current LUT and update the preview image."""
         if verbose:
             start = time.time()
@@ -270,7 +270,7 @@ class MainWindow(QMainWindow):
         if verbose:
             logger.info("Applied LUT in %.2f seconds", time.time() - start)
 
-    def save_lut(self):
+    def save_lut(self) -> None:
         """Generate and save a LUT to a user-selected file."""
         mode = self.mode.currentText()
         size = f"{self.lut_size.getValue():.0f}"
@@ -306,12 +306,12 @@ class MainWindow(QMainWindow):
         if ok:
             self.generate_lut(filename)
 
-    def export_noise(self):
+    def export_noise(self) -> None:
         """Open the film-grain export dialog."""
         dialog = ExportGrainDialog(self)
         dialog.exec()
 
-    def show_about(self):
+    def show_about(self) -> None:
         """Display application links and project information."""
         app_links = {
             "GitHub Page": "https://github.com/JanLohse/spectral_film_lut",

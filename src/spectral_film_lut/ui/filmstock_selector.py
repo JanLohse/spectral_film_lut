@@ -39,7 +39,7 @@ class FilmStockSelector(QWidget):
         main_parent: QWidget,
         parent: QWidget | None,
         **kwargs: Any,
-    ):
+    ) -> None:
         """Provide a combo box for selecting and inspecting film stocks.
 
         It can open a
@@ -74,7 +74,7 @@ class FilmStockSelector(QWidget):
 
         self.main_parent = main_parent
 
-    def open_selector(self):
+    def open_selector(self) -> None:
         """Open the film stock selector window."""
         current_stock = self.film_combo.currentText()
         dialog = FilmStockSelectorWindow(
@@ -91,7 +91,7 @@ class FilmStockSelector(QWidget):
         self.kwargs["default_filter"] = dialog.get_filter_key()
         self.kwargs["view_state"] = dialog.view_toggle.isChecked()
 
-    def setEnabled(self, a0):
+    def setEnabled(self, a0) -> None:
         """Enable or disable the selector controls.
 
         Args:
@@ -122,7 +122,7 @@ class FilmStockSelectorWindow(QDialog):
         highlighted_stock: str | None = None,
         image_key: str | None = None,
         view_state: bool | None = None,
-    ):
+    ) -> None:
         """Choose a film stock and show detailed information.
 
         The popup provides
@@ -335,7 +335,7 @@ class FilmStockSelectorWindow(QDialog):
 
         return sorted(groups.items(), key=lambda x: (x[0] != self.UNKNOWN_LABEL, x[0]))
 
-    def update_sidebar(self, stock):
+    def update_sidebar(self, stock) -> None:
         """Update the sidebar details for a film stock."""
         if self.image_key is not None and self.image_key in self.film_stocks[stock]:
             original_pixmap = QPixmap.fromImage(self.film_stocks[stock][self.image_key])
@@ -352,7 +352,7 @@ class FilmStockSelectorWindow(QDialog):
                 detail_text += f"{key}: {self.film_stocks[stock].get(key, '')}\n"
         self.detail_label.setText(detail_text)
 
-    def highlight_widget(self, stock=None):
+    def highlight_widget(self, stock=None) -> None:
         """Highlight the list and grid entry for a stock."""
         if stock is not None:
             if stock in self.grid_widgets and stock in self.list_widgets:
@@ -384,13 +384,13 @@ class FilmStockSelectorWindow(QDialog):
         if stock is not None:
             self.update_sidebar(stock)
 
-    def confirm_selection(self):
+    def confirm_selection(self) -> None:
         """Accept the currently highlighted film stock."""
         if self.highlighted_stock:
             self.selected_film = self.highlighted_stock
             self.accept()
 
-    def populate_list_view(self):
+    def populate_list_view(self) -> None:
         """Populate the grouped list view."""
         self.list_widgets = {}
 
@@ -436,7 +436,7 @@ class FilmStockSelectorWindow(QDialog):
 
                 self.list_widgets[stock] = item_widget
 
-    def populate_grid_view(self):
+    def populate_grid_view(self) -> None:
         """Populate the grouped grid view."""
         self.grid_widgets = {}
 
@@ -509,12 +509,12 @@ class FilmStockSelectorWindow(QDialog):
         self.highlight_widget()
         self.ensure_highlighted_visible()
 
-    def update_views(self):
+    def update_views(self) -> None:
         """Refresh both film-stock views after a filter or sort change."""
         self.populate_list_view()
         self.populate_grid_view()
 
-    def toggle_view(self, checked):
+    def toggle_view(self, checked) -> None:
         """Switch between list and grid views."""
         self.stacked_view.setCurrentIndex(1 if checked else 0)
         self.ensure_highlighted_visible()
@@ -535,7 +535,7 @@ class FilmStockSelectorWindow(QDialog):
         """Return the active search filter."""
         return self.search_bar.text()
 
-    def ensure_highlighted_visible(self):
+    def ensure_highlighted_visible(self) -> None:
         """Scroll the active view so the highlighted stock is visible."""
         if self.highlighted_stock is None:
             return

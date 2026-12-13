@@ -3929,7 +3929,7 @@ WRATTEN = {
 """The Kodak Wratten filters."""
 
 
-def cleanup(curve):
+def cleanup(curve: np.ndarray) -> np.ndarray:
     """Process and clean up Wratten filter data."""
     pairs = list(curve.items())
     filtered_curve = {}

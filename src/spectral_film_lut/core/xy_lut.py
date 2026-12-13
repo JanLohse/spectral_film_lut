@@ -467,7 +467,7 @@ MethodHandler = Callable[[int, np.ndarray], np.ndarray]
 _METHOD_REGISTRY: dict[str, MethodHandler] = {}
 
 
-def register_method(name: str):
+def register_method(name: str) -> Callable[[MethodHandler], MethodHandler]:
     """Register a spectral upsampling LUT generator.
 
     Args:
@@ -499,7 +499,7 @@ def _generate_pure_nnls(resolution: int, cmfs: np.ndarray) -> np.ndarray:
 
 def _generate_lstsq_matrix(
     illuminants: tuple[str, ...] = ALL_ILLUMINANT_KEYS,
-):
+) -> tuple[np.ndarray, np.ndarray]:
     all_xyz, all_spectra_norm = _get_training_data(illuminants, True)
 
     matrix, _, _, _ = np.linalg.lstsq(all_xyz, all_spectra_norm, rcond=False)
@@ -544,7 +544,7 @@ def _prepare_target_xyz(valid_xyz: np.ndarray) -> np.ndarray:
     min_c = np.min(rgb, axis=-1, keepdims=True)
     rgb_shifted = rgb + np.maximum(0.0, -min_c)
     max_c = np.max(rgb_shifted, axis=-1, keepdims=True)
-    max_c[max_c == 0.0] = 1.0
+    max_c[np.isclose(max_c, 0.0)] = 1.0
 
     with colour.domain_range_scale("1"):
         return colour.RGB_to_XYZ(rgb_shifted / max_c, "sRGB")

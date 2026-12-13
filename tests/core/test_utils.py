@@ -1,4 +1,4 @@
-"""Component tests for 3D LUT generation and .cube export."""
+"""Tests for 3D LUT generation and .cube export utilities."""
 
 from pathlib import Path
 

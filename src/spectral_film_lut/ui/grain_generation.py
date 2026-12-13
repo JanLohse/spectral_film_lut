@@ -235,7 +235,7 @@ def generate_grain_frame(
     return noise
 
 
-def output_file(noise: np.ndarray, file_format: str, filename: str, ext: str):
+def output_file(noise: np.ndarray, file_format: str, filename: str, ext: str) -> None:
     """Write noise frames to an image, video, or image sequence.
 
     Args:
@@ -261,7 +261,7 @@ def output_file(noise: np.ndarray, file_format: str, filename: str, ext: str):
 class ExportGrainDialog(QDialog):
     """Dialog for exporting random grain overlays as images or video."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None) -> None:
         """Initialize the grain export dialog.
 
         Args:
@@ -388,7 +388,7 @@ class ExportGrainDialog(QDialog):
             grain_size,
         )
 
-    def export_noise(self):
+    def export_noise(self) -> None:
         """Prompt for an output file and export the grain frames."""
         width, height, frames, channels, file_format, frame_rate, scale, grain_size = (
             self.get_values()
@@ -459,7 +459,7 @@ QProgressBar::chunk {{
         self.accept()
         QApplication.processEvents()
 
-    def cancel(self):
+    def cancel(self) -> None:
         """Cancel the in-progress grain export."""
         self.cancelled = True
 

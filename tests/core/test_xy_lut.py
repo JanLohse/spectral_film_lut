@@ -1,4 +1,4 @@
-"""Component tests for spectral 2D chromaticity LUT generation."""
+"""Tests for the spectral 2D chromaticity LUT component."""
 
 import numpy as np
 import pytest

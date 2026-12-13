@@ -1,6 +1,7 @@
 """A helper function to load film stocks with a dynamic loading bar."""
 
 import sys
+from collections.abc import Callable
 
 import colour
 
@@ -9,7 +10,10 @@ from spectral_film_lut.film_spectral import FilmSpectral
 from spectral_film_lut.ui.theme import THEME
 
 
-def load_filmstocks(progress_callback, gray_value=None):
+def load_filmstocks(
+    progress_callback: Callable[[int, int, str], None],
+    gray_value: float | None = None,
+) -> dict[str, FilmSpectral]:
     """Load all film stock data and report progress."""
     result = []
     total = len(FILM_STOCKS)
@@ -25,16 +29,16 @@ def load_filmstocks(progress_callback, gray_value=None):
 
 
 def load_ui(
-    main_window,
-    splash_screen,
-    app,
+    main_window: object,
+    splash_screen: object,
+    app: object,
     gray_value: float | None = None,
     exit_immediately: bool = False,
-):
+) -> None:
     """Load UI elements for the application."""
     app.setStyleSheet(THEME)
 
-    def update_progress(current, total, name):
+    def update_progress(current: int, total: int, name: str) -> None:
         splash_screen.update(current, total, name, colour)
 
     splash_screen.set_total_items(len(FILM_STOCKS))

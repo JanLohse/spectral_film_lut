@@ -1,7 +1,6 @@
 """The main class for handling all film data processing and rendering."""
 
 import math
-from typing import Any
 
 import colour.plotting
 import numpy as np
@@ -52,7 +51,7 @@ class FilmSpectral:
     for simulating the look of printed or scanned film.
     """
 
-    def __init__(self, film_data: FilmData, gray_value=0.18):
+    def __init__(self, film_data: FilmData, gray_value: float = 0.18) -> None:
         """Profile a film stock from its raw datasheet data.
 
         Args:
@@ -79,7 +78,7 @@ class FilmSpectral:
         self._compute_gamma()
         self._initialize_dye_inhibition()
 
-    def _copy_film_metadata(self, film_data: FilmData, gray_value):
+    def _copy_film_metadata(self, film_data: FilmData, gray_value: float) -> None:
         self.name = film_data.name
         self.iso = film_data.iso
         self.lad = film_data.lad
@@ -102,7 +101,7 @@ class FilmSpectral:
         self.log_sensitivity = film_data.log_sensitivity
         self.sensitivity = film_data.sensitivity
 
-    def _initialize_computable_attributes(self):
+    def _initialize_computable_attributes(self) -> None:
         self.XYZ_to_exp = None
         self.d_min = None
         self.d_ref = None
@@ -116,7 +115,7 @@ class FilmSpectral:
 
         self._cid_to_xyz = None
 
-    def _initialize_spectral_distributions(self, film_data: FilmData):
+    def _initialize_spectral_distributions(self, film_data: FilmData) -> None:
         if film_data.d_ref_sd is not None:
             self.d_ref_sd = colour.SpectralDistribution(film_data.d_ref_sd)
         else:
@@ -132,7 +131,7 @@ class FilmSpectral:
         else:
             self.spectral_density = None
 
-    def _initialize_sensiometric_curve(self, film_data: FilmData):
+    def _initialize_sensiometric_curve(self, film_data: FilmData) -> None:
         if film_data.sensiometric_curve is not None:
             self.log_exposure = [
                 np.array(list(curve.keys()), dtype=DEFAULT_DTYPE)
@@ -143,7 +142,7 @@ class FilmSpectral:
                 for curve in film_data.sensiometric_curve
             ]
 
-    def _initialize_reference_exposure(self):
+    def _initialize_reference_exposure(self) -> None:
         if self.iso is not None:
             self.log_H_ref = np.ones(len(self.log_exposure)) * math.log10(12.5 / self.iso)
             self.H_ref = 10**self.log_H_ref
@@ -159,11 +158,11 @@ class FilmSpectral:
             )
             self.H_ref = 10**self.log_H_ref
 
-    def _initialize_color_attributes(self):
+    def _initialize_color_attributes(self) -> None:
         self.color = "BW" if self.density_measure == "bw" else "Color"
         self.color_masking = 0.5
 
-    def _initialize_sensitivity(self):
+    def _initialize_sensitivity(self) -> None:
         if self.log_sensitivity is not None:
             self.log_sensitivity = np.stack(
                 [
@@ -178,18 +177,18 @@ class FilmSpectral:
             ).T
             self.sensitivity = 10**self.log_sensitivity
 
-    def _convert_relative_exposure(self):
+    def _convert_relative_exposure(self) -> None:
         if self.exposure_base != 10:
             self.log_exposure = [
                 np.log10(self.exposure_base**x * 10**y)
                 for x, y in zip(self.log_exposure, self.log_H_ref, strict=False)
             ]
 
-    def _process_characteristic_curve(self):
+    def _process_characteristic_curve(self) -> None:
         if self.density_measure == "status_m" or self.density_measure == "bw":
             self.extend_characteristic_curve()
-        log_H_min = min([x.min() for x in self.log_exposure])
-        log_H_max = max([x.max() for x in self.log_exposure])
+        log_H_min = min(x.min() for x in self.log_exposure)
+        log_H_max = max(x.max() for x in self.log_exposure)
         x_new = np.linspace(log_H_min, log_H_max, 1024, dtype=DEFAULT_DTYPE)
         self.density_curve = [
             PchipInterpolator(x, y)(x_new).astype(DEFAULT_DTYPE)
@@ -203,7 +202,7 @@ class FilmSpectral:
             self.d_ref = self.log_exposure_to_density(self.log_H_ref).reshape(-1)
         self.d_max = np.array([np.max(x) for x in self.density_curve])
 
-    def _process_spectral_density(self, film_data: FilmData):
+    def _process_spectral_density(self, film_data: FilmData) -> None:
         if self.density_measure == "bw":
             self.spectral_density = np.asarray(
                 colour.colorimetry.sd_constant(1, SPECTRAL_SHAPE).values
@@ -226,7 +225,7 @@ class FilmSpectral:
                 if (
                     self.density_measure == "status_a"
                     and film_data.d_min_adjustment is None
-                    and min([x.values.min() for x in self.spectral_density]) > 0.05
+                    and min(x.values.min() for x in self.spectral_density) > 0.05
                 ) or film_data.d_min_adjustment:
                     self.estimate_d_min_sd()
                 self.spectral_density = np.stack(
@@ -282,7 +281,7 @@ class FilmSpectral:
 
         self.d_max = np.array([np.max(x) for x in self.density_curve])
 
-    def _process_rms(self):
+    def _process_rms(self) -> None:
         if self.rms_curve is not None and self.rms_density is not None:
             rms_temp = [
                 self.prepare_rms_data(a, b)
@@ -324,7 +323,7 @@ class FilmSpectral:
                 self.rms = ref_rms
             self.rms = round(float(self.rms) * 10000) / 10
 
-    def _process_mtf(self):
+    def _process_mtf(self) -> None:
         if self.mtf is not None:
             mtf = self.mtf[0] if len(self.mtf) == 1 else self.mtf[1]
             self.resolution = round(
@@ -351,17 +350,17 @@ class FilmSpectral:
                 mtf.append((tuple(logf), tuple(vals)))
             self.mtf = list(mtf)
 
-    def _normalize_array_dtype(self):
+    def _normalize_array_dtype(self) -> None:
         for key, value in self.__dict__.items():
             if type(value) is np.ndarray and value.dtype is not DEFAULT_DTYPE:
                 self.__dict__[key] = value.astype(DEFAULT_DTYPE)
 
-    def _finalize_sensiometric_curve(self):
+    def _finalize_sensiometric_curve(self) -> None:
         self.sensiometric_curve = np.stack(
             (self.log_exposure, *self.density_curve), dtype=DEFAULT_DTYPE
         )
 
-    def _compute_gamma(self):
+    def _compute_gamma(self) -> None:
         index = 2 if len(self.log_exposure) == 3 else 1
         density_curve = self.get_density_curve()
         log_exp_np = density_curve[0]
@@ -372,7 +371,7 @@ class FilmSpectral:
         running_avg = np.convolve(grad, kernel, mode="valid")
         self.gamma = running_avg.max()
 
-    def _initialize_dye_inhibition(self):
+    def _initialize_dye_inhibition(self) -> None:
         if self.film_type == "positive":
             self._dye_inhibition_base = np.ones((3, 3), dtype=DEFAULT_DTYPE) * 0.2 / self.gamma
         else:
@@ -382,7 +381,7 @@ class FilmSpectral:
         self,
         negative: "FilmSpectral | None" = None,
         print_stock: "FilmSpectral | None" = None,
-    ):
+    ) -> None:
         """Simulate a 2005 ColorChecker photographed with the current film.
 
         This returns the simulated look of the target
@@ -410,7 +409,7 @@ class FilmSpectral:
         color_checker *= 255
         self.color_checker = color_checker.astype(np.uint8)
 
-    def extend_characteristic_curve(self, height: float = 3.0):
+    def extend_characteristic_curve(self, height: float = 3.0) -> None:
         """Extend the characteristic curve of the current film with a smooth rolloff.
 
         Args:
@@ -426,7 +425,7 @@ class FilmSpectral:
             end_gamma = dy_dx[-4:].mean()
             stepsize = (log_exposure.max() - log_exposure.min()) / log_exposure.shape[0]
 
-            def logistic_func(x, gamma=gamma):
+            def logistic_func(x: np.ndarray, gamma: float = gamma) -> np.ndarray:
                 return height / (1 + np.exp(-4 * gamma / height * x))
 
             step_count = math.floor(1.5 * height / gamma / stepsize)
@@ -450,7 +449,7 @@ class FilmSpectral:
         """
         return self.log_exposure_to_density(self.log_H_ref).reshape(-1)
 
-    def estimate_d_min_sd(self):
+    def estimate_d_min_sd(self) -> None:
         """Estimate the base density omitted from minimum density data.
 
         Certain film stocks provide the minimum density for each layer, but they don't
@@ -467,7 +466,11 @@ class FilmSpectral:
         points = points[np.lexsort((points[:, 1], points[:, 0]))]
 
         # Function to compute the cross product of two vectors
-        def cross(o, a, b):
+        def cross(
+            o: tuple[float, float],
+            a: tuple[float, float],
+            b: tuple[float, float],
+        ) -> float:
             return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
 
         # Build the lower hull
@@ -532,7 +535,15 @@ class FilmSpectral:
 
         """
 
-        def extrapolate(a_x, a_y, b_x, b_y, wavelengths, d_1=30, d_2=0.75):
+        def extrapolate(
+            a_x: float,
+            a_y: float,
+            b_x: float,
+            b_y: float,
+            wavelengths: np.ndarray,
+            d_1: float = 30,
+            d_2: float = 0.75,
+        ) -> np.ndarray:
             m = (a_y - b_y) / (a_x - b_x)
             if abs(a_y) < 0.001:
                 a_y = a_y / abs(a_y) * 0.001
@@ -541,7 +552,7 @@ class FilmSpectral:
             c = a / m * -2 * d * np.exp(-(d**2))
             b = a_x - c * d
 
-            def extrapolator(x):
+            def extrapolator(x: np.ndarray) -> np.ndarray:
                 return a * np.exp(-((x - b) ** 2) / max(c**2, 0.0001))
 
             return extrapolator(wavelengths)
@@ -745,7 +756,7 @@ class FilmSpectral:
 
         return sensiometric_curve
 
-    def compute_print_matrix(self, print_film: "FilmSpectral", **kwargs: Any) -> np.ndarray:
+    def compute_print_matrix(self, print_film: "FilmSpectral", **kwargs: object) -> np.ndarray:
         """Compute the density-to-log-exposure matrix for a print stock.
 
         This converts from density of the current film stock to log exposure of
@@ -810,7 +821,7 @@ class FilmSpectral:
             printer_light = np.sum(PRINTER_LIGHTS * light_factors, axis=1)
         return printer_light
 
-    def plot_data(self, film_b=None):
+    def plot_data(self, film_b: "FilmSpectral | None" = None) -> None:
         """Plot spectral sensitivity, characteristic curves, and spectral density.
 
         Args:
@@ -825,7 +836,7 @@ class FilmSpectral:
 
         _, axes = plt.subplots(3, cols, figsize=(12 if cols == 2 else 8, 12), squeeze=False)
 
-        def plot_film_data(film, ax_col):
+        def plot_film_data(film: "FilmSpectral", ax_col: int) -> None:
             # Spectral Sensitivity
             num_curves = film.sensitivity.shape[1]
             colors = ["black"] if num_curves == 1 else default_colors
@@ -877,7 +888,7 @@ class FilmSpectral:
 
             # Add gamma annotations in top-right
             text_lines = [
-                f"{color.upper() if color else 'Channel'} γ = {gamma:.2f}"  # noqa: RUF001
+                f"{color.upper() if color else 'Channel'} γ = {gamma:.2f}"  # ruff: ignore[ambiguous-unicode-character-string]
                 for color, gamma in gamma_values
             ]
             text = "\n".join(text_lines)
@@ -1000,7 +1011,7 @@ class FilmSpectral:
 
     def get_input_lut(
         self,
-        exposure_kelvin: int | float = 6500,
+        exposure_kelvin: float = 6500,
         tint: float = 0.0,
         exp_comp: float = 0.0,
         upsampling_method: UpsampleMethod | str = "SFL upsampling",
@@ -1037,7 +1048,7 @@ class FilmSpectral:
         spectral_input_lut *= correction_factors * exp_comp
         return spectral_input_lut
 
-    def compute_lad(self, luminance=0.1):
+    def compute_lad(self, luminance: float = 0.1) -> np.ndarray:
         """Find the Lab Aim Density for a neutral gray.
 
         Args:
@@ -1055,7 +1066,7 @@ class FilmSpectral:
 
     def layer_activation_to_apd_matrix(
         self, color_masking: float | None = None, dye_inhibition: float | None = None
-    ):
+    ) -> np.ndarray:
         """Get the layer-activation-to-ACES-printing-density matrix.
 
         This matrix converts from layer activation to ACES Printing Density for
@@ -1164,7 +1175,7 @@ class FilmSpectral:
         image: np.ndarray,
         colorspace: LiteralRGBColourspace | None = None,
         exp_comp: float = 0.0,
-        exp_kelvin: int | float = 6500,
+        exp_kelvin: float = 6500,
         tint: float = 0.0,
         dye_inhibition: float | None = None,
         color_masking: float | None = None,
@@ -1403,7 +1414,7 @@ class FilmSpectral:
             self.density_measure == "bw"
             or self.stage != "camera"
             or self.film_type != "negative"
-            or mask_amount == 0.0
+            or np.isclose(mask_amount, 0.0)
         ):
             return eye
 
@@ -1429,7 +1440,7 @@ class FilmSpectral:
 
     def get_spectral_density(
         self, color_masking: float | None = None, dye_inhibition: float | None = None
-    ):
+    ) -> np.ndarray:
         """Get spectral densities with optional color masking and DIR adjustments.
 
         Args:
@@ -1611,7 +1622,7 @@ class FilmSpectral:
     def project(
         self,
         image: np.ndarray,
-        projector_kelvin: int | float = 6500,
+        projector_kelvin: float = 6500,
         white_comp: bool = False,
         white_balance: int = 0,
         color_masking: float | None = None,
@@ -1678,8 +1689,8 @@ class FilmSpectral:
         return image, out_gray
 
     @property
-    def cid_to_xyz(self):
-        """Get the per-negative inversion matrix for APD-to-XYZ conversion.
+    def cid_to_xyz(self) -> np.ndarray:
+        """The per-negative inversion matrix for APD-to-XYZ conversion.
 
         This matrix is optimized per negative film stock for use with apd_to_xyz.
         The matrix assumes row vectors and therefore does not need to be transposed.
@@ -1689,7 +1700,7 @@ class FilmSpectral:
 
         return self._cid_to_xyz
 
-    def _solve_cid_to_xyz(self, inversion_gamma: float = 3.5):
+    def _solve_cid_to_xyz(self, inversion_gamma: float = 3.5) -> np.ndarray:
         training_samples = RAWTOACES_XYZ / RAWTOACES_XYZ.sum(axis=1, keepdims=True) * 0.18
         activation = self.input_transform(training_samples)
         apd = self.scan_with_apd(activation)

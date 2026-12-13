@@ -11,7 +11,7 @@ from spectral_film_lut import BASE_DIR, __version__
 from spectral_film_lut.ui.splash import launch_splash_screen
 
 
-def run(exit_immediately: bool = False):
+def run(exit_immediately: bool = False) -> None:
     """Start the application and load the main window."""
     if sys.platform == "win32":
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("jan_lohse.spectral_film_lut")
