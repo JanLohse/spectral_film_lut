@@ -24,6 +24,11 @@ repos:
       - id: uv-lock
   - repo: local
     hooks:
+      - id: ty-check
+        name: ty check
+        entry: uv run ty check
+        language: system
+        pass_filenames: false
       - id: pytest
         name: pytest
         entry: uv run pytest -q -m component

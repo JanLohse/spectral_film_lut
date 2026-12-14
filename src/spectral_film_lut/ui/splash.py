@@ -4,6 +4,7 @@ import ctypes
 import logging
 import sys
 from ctypes import wintypes
+from typing import Any
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QLabel, QProgressBar, QVBoxLayout, QWidget
@@ -87,8 +88,13 @@ class SplashScreen(QWidget):
         """Set the number of items in the loading operation."""
         self.progress.setRange(0, total_items)
 
-    def update(self, current, total, name, colour) -> None:
-        """Update the progress bar and status label."""
+    def update(self, *args: Any) -> None:
+        """Update progress or request a normal QWidget repaint."""
+        if len(args) != 4 or not isinstance(args[2], str):
+            super().update(*args)
+            return
+
+        current, total, name, colour = args
         self.progress.setValue(current)
         self.update_style_sheet(current / self.total_items, colour=colour)
         self.label.setText(f"Loading {name} ({current}/{total})")
@@ -100,8 +106,11 @@ DWMWA_USE_IMMERSIVE_DARK_MODE = 20
 
 def set_dark_title_bar(hwnd) -> None:
     """Activates the dark mode for a window on Windows so that the title bar is dark."""
+    windll = getattr(ctypes, "windll", None)
+    if windll is None:
+        return
     value = ctypes.c_int(1)
-    ctypes.windll.dwmapi.DwmSetWindowAttribute(
+    windll.dwmapi.DwmSetWindowAttribute(
         wintypes.HWND(hwnd),
         wintypes.DWORD(DWMWA_USE_IMMERSIVE_DARK_MODE),
         ctypes.byref(value),

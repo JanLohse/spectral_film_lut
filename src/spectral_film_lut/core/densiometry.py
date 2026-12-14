@@ -374,8 +374,8 @@ def wavelength_argmax(
     range = distribution.copy()
     if low is not None and high is not None:
         range.trim(colour.SpectralShape(low, high, 1))
-    peak = range.wavelengths[range.values.argmax()]
-    return peak
+    peak = range.wavelengths[np.argmax(range.values)]
+    return int(peak)
 
 
 def wavelength_argmin(
@@ -397,8 +397,8 @@ def wavelength_argmin(
     range = distribution.copy()
     if low is not None and high is not None:
         range.trim(colour.SpectralShape(low, high, 1))
-    peak = range.wavelengths[range.values.argmin()]
-    return peak
+    peak = range.wavelengths[np.argmin(range.values)]
+    return int(peak)
 
 
 def construct_spectral_density(

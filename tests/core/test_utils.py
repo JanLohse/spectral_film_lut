@@ -1,13 +1,16 @@
 """Tests for 3D LUT generation and .cube export utilities."""
 
 from pathlib import Path
+from typing import cast
 
 import numpy as np
 import pytest
 
 from spectral_film_lut.core import utils
+from spectral_film_lut.film_spectral import FilmSpectral
 
 pytestmark = pytest.mark.component
+FILM_STUB = cast(FilmSpectral, object())
 
 
 def parse_cube(path: Path) -> tuple[int, np.ndarray]:
@@ -42,7 +45,7 @@ def test_create_lut_returns_expected_grid_shape(
     )
 
     lut = utils.create_lut(
-        negative_film=object(),
+        negative_film=FILM_STUB,
         lut_size=5,
         cube=False,
         filter_mode=filter_mode,
@@ -66,12 +69,13 @@ def test_create_lut_exports_identity_cube(
 
     name = tmp_path / "identity"
     result = utils.create_lut(
-        negative_film=object(),
+        negative_film=FILM_STUB,
         lut_size=3,
         name=str(name),
         cube=True,
     )
 
+    assert isinstance(result, str)
     cube_path = Path(result)
     assert cube_path == tmp_path / "identity.cube"
     assert cube_path.is_file()
@@ -81,11 +85,14 @@ def test_create_lut_exports_identity_cube(
     assert values.shape == (27, 3)
 
     expected = utils.create_lut(
-        negative_film=object(),
+        negative_film=FILM_STUB,
         lut_size=3,
         cube=False,
     )
-    exported = utils.colour.io.read_LUT(str(cube_path)).table
+    assert isinstance(expected, np.ndarray)
+    exported_lut = utils.colour.io.read_LUT(str(cube_path))
+    assert isinstance(exported_lut, utils.colour.LUT3D)
+    exported = exported_lut.table
     np.testing.assert_allclose(exported, expected, rtol=1e-6, atol=1e-6)
 
 
@@ -101,7 +108,7 @@ def test_create_lut_rejects_unknown_filter_mode(
 
     with pytest.raises(ValueError, match="Unsupported filter_mode"):
         utils.create_lut(
-            negative_film=object(),
+            negative_film=FILM_STUB,
             lut_size=5,
             cube=False,
             filter_mode="unknown",

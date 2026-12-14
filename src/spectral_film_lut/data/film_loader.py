@@ -4,9 +4,11 @@ import sys
 from collections.abc import Callable
 
 import colour
+from PySide6.QtWidgets import QApplication, QMainWindow
 
 from spectral_film_lut import FILM_STOCKS
 from spectral_film_lut.film_spectral import FilmSpectral
+from spectral_film_lut.ui.splash import SplashScreen
 from spectral_film_lut.ui.theme import THEME
 
 
@@ -29,9 +31,9 @@ def load_filmstocks(
 
 
 def load_ui(
-    main_window: object,
-    splash_screen: object,
-    app: object,
+    main_window: Callable[[dict[str, FilmSpectral]], QMainWindow],
+    splash_screen: SplashScreen,
+    app: QApplication,
     gray_value: float | None = None,
     exit_immediately: bool = False,
 ) -> None:

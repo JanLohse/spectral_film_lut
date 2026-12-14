@@ -1,5 +1,7 @@
 """Here the theming of the UI is specified."""
 
+from typing import cast
+
 import colour
 
 from spectral_film_lut import BASE_DIR
@@ -7,7 +9,7 @@ from spectral_film_lut import BASE_DIR
 
 def oklch_to_hex(luminance: float, c=0.0, h=0.0) -> str:
     """Convert from OkLch to hex with."""
-    return colour.convert((luminance, c, h), "Oklch", "Hexadecimal")
+    return cast(str, colour.convert((luminance, c, h), "Oklch", "Hexadecimal"))
 
 
 BASE_COLOR = oklch_to_hex(0.2175)

@@ -1,6 +1,7 @@
 """The main class for handling all film data processing and rendering."""
 
 import math
+from typing import Literal, cast
 
 import colour.plotting
 import numpy as np
@@ -20,6 +21,7 @@ from spectral_film_lut.core.color_space import LAD_NEGATIVE
 from spectral_film_lut.core.densiometry import (
     APD,
     DENSIOMETRY,
+    DENSITY_MEASURE,
     PRINTER_LIGHT_APD,
     PRINTER_LIGHTS,
     adx16_decode,
@@ -51,7 +53,52 @@ class FilmSpectral:
     for simulating the look of printed or scanned film.
     """
 
-    def __init__(self, film_data: FilmData, gray_value: float = 0.18) -> None:
+    name: str
+    iso: int | None
+    lad: list[float] | np.ndarray | None
+    exposure_base: int
+    density_measure: DENSITY_MEASURE
+    rms_curve: list[dict[float, float]] | list[np.ndarray] | None
+    rms_density: list[dict[float, float]] | list[np.ndarray] | None
+    rms: float | None
+    mtf: list[dict[float, float]] | list[tuple[tuple[float, ...], tuple[float, ...]]] | None
+    year: int | None
+    stage: Literal["camera", "print"]
+    film_type: Literal["positive", "negative"]
+    medium: str
+    manufacturer: str
+    exposure_kelvin: int
+    projection_kelvin: int
+    alias: str | None
+    comment: str | None
+    gray_value: float
+    log_sensitivity: list[dict[float, float]] | np.ndarray | None
+    sensitivity: np.ndarray | None
+    d_ref_sd: SpectralDistribution | np.ndarray | None
+    d_min_sd: SpectralDistribution | np.ndarray | None
+    spectral_density: list[SpectralDistribution] | np.ndarray | None
+    log_exposure: list[np.ndarray] | np.ndarray
+    density_curve: list[np.ndarray]
+    log_H_ref: np.ndarray | None
+    H_ref: np.ndarray | None
+    d_min: np.ndarray | None
+    d_ref: np.ndarray | None
+    d_max: np.ndarray | None
+    color: str | None
+    color_masking: float
+    resolution: int | None
+    color_checker: np.ndarray | None
+    sensiometric_curve: np.ndarray
+    gamma: float | None
+    _cid_to_xyz: np.ndarray | None
+    _apd_alignment_cache: dict[tuple[int, float], np.ndarray]
+    _dye_inhibition_cache: dict[float, np.ndarray]
+    _crosstalk_matrix: np.ndarray
+    _crosstalk_matrix_inv: np.ndarray
+    _dye_inhibition_base: np.ndarray
+    grain_curve: np.ndarray | None
+
+    def __init__(self, film_data: FilmData, gray_value: float | None = 0.18) -> None:
         """Profile a film stock from its raw datasheet data.
 
         Args:
@@ -78,7 +125,7 @@ class FilmSpectral:
         self._compute_gamma()
         self._initialize_dye_inhibition()
 
-    def _copy_film_metadata(self, film_data: FilmData, gray_value: float) -> None:
+    def _copy_film_metadata(self, film_data: FilmData, gray_value: float | None) -> None:
         self.name = film_data.name
         self.iso = film_data.iso
         self.lad = film_data.lad
@@ -147,6 +194,12 @@ class FilmSpectral:
             self.log_H_ref = np.ones(len(self.log_exposure)) * math.log10(12.5 / self.iso)
             self.H_ref = 10**self.log_H_ref
         elif self.density_measure == "bw":
+            if self.lad is None:
+                raise ValueError(
+                    "Black-and-white film data requires LAD values when ISO is absent."
+                )
+            if not isinstance(self.log_exposure, list):
+                raise ValueError("Exposure curves must be initialized before reference exposure.")
             self.log_H_ref = np.array(
                 [
                     np.interp(np.asarray(a), np.asarray(sorted_b), np.asarray(sorted_c))
@@ -178,13 +231,17 @@ class FilmSpectral:
             self.sensitivity = 10**self.log_sensitivity
 
     def _convert_relative_exposure(self) -> None:
-        if self.exposure_base != 10:
+        if self.exposure_base != 10 and self.log_H_ref is not None:
+            if not isinstance(self.log_exposure, list):
+                raise ValueError("Exposure curves must be initialized before conversion.")
             self.log_exposure = [
                 np.log10(self.exposure_base**x * 10**y)
                 for x, y in zip(self.log_exposure, self.log_H_ref, strict=False)
             ]
 
     def _process_characteristic_curve(self) -> None:
+        if not isinstance(self.log_exposure, list):
+            raise ValueError("Exposure curves must be initialized before processing.")
         if self.density_measure == "status_m" or self.density_measure == "bw":
             self.extend_characteristic_curve()
         log_H_min = min(x.min() for x in self.log_exposure)
@@ -203,29 +260,33 @@ class FilmSpectral:
         self.d_max = np.array([np.max(x) for x in self.density_curve])
 
     def _process_spectral_density(self, film_data: FilmData) -> None:
+        if self.d_min is None:
+            raise ValueError("Characteristic curve minimum density is not initialized.")
         if self.density_measure == "bw":
+            if self.d_ref is None:
+                raise ValueError("Reference density is not initialized.")
             self.spectral_density = np.asarray(
                 colour.colorimetry.sd_constant(1, SPECTRAL_SHAPE).values
             )
             self.d_min_sd = np.asarray(
-                colour.colorimetry.sd_constant(self.d_min, SPECTRAL_SHAPE).values
+                colour.colorimetry.sd_constant(float(self.d_min[0]), SPECTRAL_SHAPE).values
             )
-            self.d_ref_sd = self.spectral_density * self.d_ref + self.d_min
+            self.d_ref_sd = self.spectral_density * self.d_ref[0] + self.d_min[0]
             self.spectral_density = self.spectral_density.reshape(-1, 1)
         else:
-            if self.d_min_sd is not None:
+            if isinstance(self.d_min_sd, SpectralDistribution):
                 self.d_min_sd = self.gaussian_extrapolation(self.d_min_sd)
                 self.d_min_sd = np.asarray(self.d_min_sd.values)
             else:
                 self.d_min_sd = np.asarray(colour.sd_zeros(SPECTRAL_SHAPE).values)
 
-            if self.d_ref_sd is not None:
-                self.gaussian_extrapolation(self.d_ref_sd)
-            if self.spectral_density is not None and self.density_measure != "absolute":
+            if isinstance(self.d_ref_sd, SpectralDistribution):
+                self.d_ref_sd = self.gaussian_extrapolation(self.d_ref_sd)
+            if isinstance(self.spectral_density, list) and self.density_measure != "absolute":
                 if (
                     self.density_measure == "status_a"
                     and film_data.d_min_adjustment is None
-                    and min(x.values.min() for x in self.spectral_density) > 0.05
+                    and min(np.min(x.values) for x in self.spectral_density) > 0.05
                 ) or film_data.d_min_adjustment:
                     self.estimate_d_min_sd()
                 self.spectral_density = np.stack(
@@ -235,8 +296,29 @@ class FilmSpectral:
                     ]
                 ).T
             elif self.density_measure != "absolute":
-                self.spectral_density = construct_spectral_density(self.d_ref_sd - self.d_min_sd)
+                if self.d_ref_sd is None:
+                    raise ValueError("Reference spectral density is required for reconstruction.")
+                if isinstance(self.d_ref_sd, SpectralDistribution):
+                    ref_density_values = np.asarray(self.d_ref_sd.values)
+                else:
+                    ref_density_values = self.d_ref_sd
+                density_difference = SpectralDistribution(
+                    dict(
+                        zip(
+                            SPECTRAL_SHAPE.wavelengths,
+                            ref_density_values - self.d_min_sd,
+                            strict=True,
+                        )
+                    )
+                )
+                self.spectral_density = construct_spectral_density(density_difference)
 
+            if not isinstance(self.spectral_density, np.ndarray):
+                raise ValueError("Spectral density must be initialized before normalization.")
+            if not isinstance(self.d_min_sd, np.ndarray):
+                raise ValueError(
+                    "Minimum spectral density must be initialized before normalization."
+                )
             self.spectral_density /= (
                 self.spectral_density * DENSIOMETRY[self.density_measure]
             ).sum(axis=0)
@@ -258,6 +340,10 @@ class FilmSpectral:
             )
             if self.H_ref is None:
                 self.lad = self.compute_lad(self.gray_value)
+                if not isinstance(self.lad, np.ndarray):
+                    raise ValueError("LAD values could not be computed.")
+                if not isinstance(self.log_exposure, np.ndarray):
+                    raise ValueError("Exposure curve must be initialized before LAD conversion.")
                 self.log_H_ref = np.array(
                     [
                         np.interp(np.asarray(a), np.asarray(sorted_b), np.asarray(sorted_c))
@@ -276,6 +362,8 @@ class FilmSpectral:
             self.sensiometric_curve = np.stack(
                 (self.log_exposure, *self.density_curve), dtype=DEFAULT_DTYPE
             )
+            if self.log_H_ref is None:
+                raise ValueError("Reference exposure is required to compute reference density.")
             self.d_ref = self.log_exposure_to_density(self.log_H_ref).reshape(-1)
             self.d_ref_sd = self.spectral_density @ self.d_ref + self.d_min_sd
 
@@ -283,9 +371,15 @@ class FilmSpectral:
 
     def _process_rms(self) -> None:
         if self.rms_curve is not None and self.rms_density is not None:
+            if not all(isinstance(curve, dict) for curve in self.rms_curve) or not all(
+                isinstance(curve, dict) for curve in self.rms_density
+            ):
+                raise ValueError("RMS data must be raw curves before processing.")
+            raw_rms_curve = cast(list[dict[float, float]], self.rms_curve)
+            raw_rms_density = cast(list[dict[float, float]], self.rms_density)
             rms_temp = [
                 self.prepare_rms_data(a, b)
-                for a, b in zip(self.rms_curve, self.rms_density, strict=False)
+                for a, b in zip(raw_rms_curve, raw_rms_density, strict=False)
             ]
             self.rms_curve = [x[0] for x in rms_temp]
             self.rms_density = [x[1] for x in rms_temp]
@@ -325,7 +419,10 @@ class FilmSpectral:
 
     def _process_mtf(self) -> None:
         if self.mtf is not None:
-            mtf = self.mtf[0] if len(self.mtf) == 1 else self.mtf[1]
+            if not all(isinstance(curve, dict) for curve in self.mtf):
+                raise ValueError("MTF data must be raw curves before processing.")
+            raw_mtf = cast(list[dict[float, float]], self.mtf)
+            mtf = raw_mtf[0] if len(raw_mtf) == 1 else raw_mtf[1]
             self.resolution = round(
                 np.interp(
                     0.5,
@@ -335,7 +432,7 @@ class FilmSpectral:
             )
 
             mtf = []
-            for mtf_dict in self.mtf:
+            for mtf_dict in raw_mtf:
                 freqs = np.array(sorted(mtf_dict.keys()))
                 vals = np.array([mtf_dict[f] for f in freqs])
                 f_tail = freqs[-1] * 2
@@ -369,9 +466,11 @@ class FilmSpectral:
         window = 32
         kernel = np.ones(window) / window
         running_avg = np.convolve(grad, kernel, mode="valid")
-        self.gamma = running_avg.max()
+        self.gamma = float(running_avg.max())
 
     def _initialize_dye_inhibition(self) -> None:
+        if self.gamma is None:
+            raise ValueError("Film gamma must be initialized before dye inhibition.")
         if self.film_type == "positive":
             self._dye_inhibition_base = np.ones((3, 3), dtype=DEFAULT_DTYPE) * 0.2 / self.gamma
         else:
@@ -447,6 +546,8 @@ class FilmSpectral:
             d_ref value for each channel.
 
         """
+        if self.log_H_ref is None:
+            raise ValueError("Reference exposure must be initialized.")
         return self.log_exposure_to_density(self.log_H_ref).reshape(-1)
 
     def estimate_d_min_sd(self) -> None:
@@ -457,6 +558,12 @@ class FilmSpectral:
         emulation. To separate the layers more clearly we estimate the base density by
         subtracting the lower hull of the combined layers.
         """
+        if not isinstance(self.spectral_density, list):
+            raise ValueError(
+                "Raw spectral distributions are required for minimum-density estimation."
+            )
+        if not isinstance(self.d_min_sd, np.ndarray):
+            raise ValueError("Minimum spectral density must be initialized.")
         x_values = np.concatenate([x.wavelengths for x in self.spectral_density])
         y_values = np.concatenate([x.values for x in self.spectral_density])
         # Combine x and y into a single array of points
@@ -491,13 +598,15 @@ class FilmSpectral:
             )
             for sd in self.spectral_density
         ]
-        if not self.d_min_sd.any() and lower.shape[1] > 1:
+        if not np.any(self.d_min_sd) and lower.shape[1] > 1:
             self.d_min_sd = SpectralDistribution(dict(lower.T))
             self.d_min_sd.align(SPECTRAL_SHAPE, interpolator=colour.LinearInterpolator)
             self.d_min_sd = np.asarray(self.d_min_sd.align(SPECTRAL_SHAPE).values)
 
     @staticmethod
-    def prepare_rms_data(rms: dict, density: dict) -> tuple[np.ndarray, np.ndarray]:
+    def prepare_rms_data(
+        rms: dict[float, float], density: dict[float, float]
+    ) -> tuple[np.ndarray, np.ndarray]:
         """Align the provided rms granularity and density data.
 
         Args:
@@ -510,13 +619,13 @@ class FilmSpectral:
         """
         x = np.array(list(density.keys()), dtype=DEFAULT_DTYPE)
         fp = np.array(list(density.values()), dtype=DEFAULT_DTYPE)
-        fp -= fp.min()
-        density = np.interp(np.array(list(rms.keys()), dtype=DEFAULT_DTYPE), x, fp)
-        rms = np.array(list(rms.values()), dtype=DEFAULT_DTYPE)
-        sorting = density.argsort()
-        density = density[sorting]
-        rms = rms[sorting]
-        return rms, density
+        fp -= np.min(fp)
+        density_values = np.interp(np.array(list(rms.keys()), dtype=DEFAULT_DTYPE), x, fp)
+        rms_values = np.array(list(rms.values()), dtype=DEFAULT_DTYPE)
+        sorting = density_values.argsort()
+        density_values = density_values[sorting]
+        rms_values = rms_values[sorting]
+        return rms_values, density_values
 
     @staticmethod
     def gaussian_extrapolation(
@@ -605,6 +714,8 @@ class FilmSpectral:
         if idealized_curve:
             if self.film_type == "positive":
                 idealized_gamma = -idealized_gamma
+            if self.log_H_ref is None or self.d_ref is None:
+                raise ValueError("Reference exposure and density must be initialized.")
             return smooth_roll_off(
                 log_exposure,
                 self.log_H_ref,
@@ -640,10 +751,14 @@ class FilmSpectral:
             return self._apd_alignment_cache[cache_key]
 
         # Get reference sensitivity computed like APD.
+        if self.sensitivity is None or self.log_H_ref is None:
+            raise ValueError("Film sensitivity and reference exposure must be initialized.")
         scaled_sensitivity = self.sensitivity * PRINTER_LIGHT_APD.reshape(-1, 1)
         scaled_sensitivity /= scaled_sensitivity.sum(axis=0)
 
         # Get training transmittance spectra from reference negative.
+        if not isinstance(reference_negative.spectral_density, np.ndarray):
+            raise ValueError("Reference film spectral density must be initialized.")
         spectral_density = reference_negative.spectral_density
         m = 8
         values = np.linspace(0, 1, m, dtype=DEFAULT_DTYPE)
@@ -696,6 +811,8 @@ class FilmSpectral:
             Print-film layer activations.
 
         """
+        if self.log_H_ref is None:
+            raise ValueError("Reference exposure must be initialized before APD conversion.")
         apd_image = -(apd_image - self.log_H_ref - LAD_NEGATIVE)
 
         if self.density_measure == "bw":
@@ -733,6 +850,8 @@ class FilmSpectral:
 
         """
         sensiometric_curve = self.sensiometric_curve.copy()
+        if self.log_H_ref is None:
+            raise ValueError("Reference exposure must be initialized before curve adjustment.")
 
         if self.density_measure != "bw" and color_masking:
             color_masking_matrix = self.get_color_masking_matrix(
@@ -756,7 +875,13 @@ class FilmSpectral:
 
         return sensiometric_curve
 
-    def compute_print_matrix(self, print_film: "FilmSpectral", **kwargs: object) -> np.ndarray:
+    def compute_print_matrix(
+        self,
+        print_film: "FilmSpectral",
+        red_light: float = 0.0,
+        green_light: float = 0.0,
+        blue_light: float = 0.0,
+    ) -> tuple[np.ndarray, np.ndarray]:
         """Compute the density-to-log-exposure matrix for a print stock.
 
         This converts from density of the current film stock to log exposure of
@@ -764,13 +889,28 @@ class FilmSpectral:
 
         Args:
             print_film: The film to print onto.
-            **kwargs: Args passed to compute_printer_light.
+            red_light: Red printer light offset.
+            green_light: Green printer light offset.
+            blue_light: Blue printer light offset.
 
         Returns:
             The printing density matrix and peak exposure.
 
         """
-        printer_light = self.compute_printer_light(print_film, **kwargs)
+        printer_light = self.compute_printer_light(
+            print_film,
+            red_light=red_light,
+            green_light=green_light,
+            blue_light=blue_light,
+        )
+        if (
+            not isinstance(self.spectral_density, np.ndarray)
+            or print_film.sensitivity is None
+            or print_film.H_ref is None
+            or not isinstance(print_film.spectral_density, np.ndarray)
+            or not isinstance(print_film.d_min_sd, np.ndarray)
+        ):
+            raise ValueError("Film spectral data must be initialized before printing.")
         if print_film.density_measure == "absolute":
             print_sensitivity = print_film.sensitivity * printer_light
             peak_exposure = np.log10(np.sum(print_sensitivity, axis=0))
@@ -807,6 +947,12 @@ class FilmSpectral:
             Printer light as spectral curve.
 
         """
+        if (
+            print_film.H_ref is None
+            or print_film.sensitivity is None
+            or not isinstance(self.d_ref_sd, np.ndarray)
+        ):
+            raise ValueError("Reference exposure and sensitivity must be initialized.")
         if print_film.density_measure == "bw":
             target_exp = 2**green_light * print_film.H_ref
             reduced_lights = 10**-self.d_ref_sd
@@ -837,6 +983,14 @@ class FilmSpectral:
         _, axes = plt.subplots(3, cols, figsize=(12 if cols == 2 else 8, 12), squeeze=False)
 
         def plot_film_data(film: "FilmSpectral", ax_col: int) -> None:
+            if (
+                film.sensitivity is None
+                or film.log_H_ref is None
+                or not isinstance(film.spectral_density, np.ndarray)
+                or not isinstance(film.d_min_sd, np.ndarray)
+                or not isinstance(film.d_ref_sd, np.ndarray)
+            ):
+                raise ValueError("Film data must be initialized before plotting.")
             # Spectral Sensitivity
             num_curves = film.sensitivity.shape[1]
             colors = ["black"] if num_curves == 1 else default_colors
@@ -920,7 +1074,7 @@ class FilmSpectral:
 
         # Plot film_b in the second column if provided
         if is_comparison:
-            plot_film_data(film_b, 1, None)
+            plot_film_data(film_b, 1)
 
         plt.tight_layout()
         plt.show()
@@ -960,8 +1114,12 @@ class FilmSpectral:
             std_factor *= 8000.0 / 65535.0
         elif self.density_measure != "bw":
             std_factor = std_factor.repeat(3)
+        if self.grain_curve is None:
+            raise ValueError("Grain curve has not been initialized.")
         grain_curve = self.grain_curve.copy()
         if apd_intermediate:
+            if self.log_H_ref is None:
+                raise ValueError("Reference exposure must be initialized for APD grain.")
             d_ref = self.log_exposure_to_density(self.log_H_ref)
             if len(d_ref) == 3:
                 d_ref = d_ref[1]
@@ -1059,6 +1217,10 @@ class FilmSpectral:
 
         """
         projection_light = apply_2d_lut(CCT_to_XYZ(6504), get_spectrum_lut())
+        if not isinstance(self.d_min_sd, np.ndarray) or not isinstance(
+            self.spectral_density, np.ndarray
+        ):
+            raise ValueError("Film spectral data must be initialized before LAD computation.")
         d_min_sd = self.d_min_sd
         output_mat = (XYZ_CMFS.T * projection_light * 10**-d_min_sd).T
         lad = output_to_density(CCT_to_XYZ(6504, luminance), self.spectral_density, output_mat)
@@ -1242,6 +1404,8 @@ class FilmSpectral:
         )
 
         initial_density = multi_channel_interp(log_exposure, density_curve)
+        if self.d_max is None:
+            raise ValueError("Maximum density is not initialized.")
         if self.film_type == "positive":
             inhibition_source = np.clip(self.d_max - initial_density, 0.0, None)
         else:
@@ -1257,6 +1421,8 @@ class FilmSpectral:
         orig_log_H = density_curve[0]  # shape (N,)
         density_values = density_curve[1:]  # shape (3, N)
 
+        if self.d_max is None:
+            raise ValueError("Maximum density is not initialized.")
         if self.film_type == "positive":
             inh_source = np.clip(self.d_max[:, None] - density_values, 0.0, None)
         else:
@@ -1451,6 +1617,8 @@ class FilmSpectral:
             The adjusted spectral density matrix.
 
         """
+        if not isinstance(self.spectral_density, np.ndarray):
+            raise ValueError("Spectral density must be initialized.")
         if self.density_measure == "bw" or not color_masking:
             return self.spectral_density.copy()
 
@@ -1543,8 +1711,12 @@ class FilmSpectral:
 
         """
         if negative_film.density_measure == print_film.density_measure == "bw":
+            if print_film.log_H_ref is None or negative_film.d_ref is None:
+                raise ValueError("Reference exposure and density must be initialized.")
             image = -image + print_film.log_H_ref + negative_film.d_ref + green_light
         else:
+            if print_film.sensitivity is None or not isinstance(negative_film.d_min_sd, np.ndarray):
+                raise ValueError("Film sensitivity and minimum density must be initialized.")
             printer_light = negative_film.compute_printer_light(
                 print_film, red_light, green_light, blue_light
             )
@@ -1595,12 +1767,16 @@ class FilmSpectral:
 
         """
         if self.density_measure == "bw":
+            if self.d_ref is None:
+                raise ValueError("Reference density must be initialized.")
             compensation = 0.3 * green_light  # log10(2) = 0.3
             reference = self.d_ref
 
             image = image + (compensation + LAD_NEGATIVE - reference)
             return image
         else:
+            if not isinstance(self.d_min_sd, np.ndarray) or self.log_H_ref is None:
+                raise ValueError("Minimum density and reference exposure must be initialized.")
             compensation = 0.3 * np.array(
                 [red_light, green_light, blue_light], dtype=DEFAULT_DTYPE
             )  # log10(2) = 0.3
@@ -1646,6 +1822,8 @@ class FilmSpectral:
 
         """
         if self.density_measure == "bw":
+            if self.d_ref is None:
+                raise ValueError("Reference density must be initialized.")
             image = 10**-image
             out_gray = 10**-self.d_ref
 
@@ -1654,6 +1832,8 @@ class FilmSpectral:
                 image = image * adjust
 
         else:
+            if not isinstance(self.d_min_sd, np.ndarray):
+                raise ValueError("Minimum spectral density must be initialized.")
             projection_light = apply_2d_lut(
                 CCT_to_XYZ(projector_kelvin),
                 get_spectrum_lut(),
@@ -1679,7 +1859,7 @@ class FilmSpectral:
 
             if white_comp:
                 peak_rgb = colour.XYZ_to_RGB(output_mat.sum(axis=0), "sRGB")
-                peak = peak_rgb.max()
+                peak = np.max(peak_rgb)
                 output_mat *= 1 / peak
 
             out_gray = 10 ** -(self.get_d_ref() @ density_mat.T) @ output_mat

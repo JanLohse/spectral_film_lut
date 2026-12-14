@@ -35,7 +35,7 @@ class FilmStockSelector(QWidget):
 
     def __init__(
         self,
-        film_stocks: dict,
+        film_stocks: dict[str, dict[str, Any]],
         main_parent: QWidget,
         parent: QWidget | None,
         **kwargs: Any,
@@ -57,7 +57,7 @@ class FilmStockSelector(QWidget):
         self.kwargs = kwargs
 
         self.film_combo = WideComboBox(parent)
-        self.film_combo.addItems(self.film_stocks.keys())
+        self.film_combo.addItems(list(self.film_stocks))
         self.select_button = AnimatedButton()
         self.select_button.setIcon(QIcon(ICON_PATH))
         self.select_button.setFixedWidth(25)
@@ -111,7 +111,7 @@ class FilmStockSelectorWindow(QDialog):
     def __init__(
         self,
         parent: QWidget | None = None,
-        film_stocks: dict | None = None,
+        film_stocks: dict[str, dict[str, Any]] | None = None,
         sort_keys: list[str] | None = None,
         group_keys: list[str] | None = None,
         list_keys: list[str] | None = None,
@@ -149,10 +149,10 @@ class FilmStockSelectorWindow(QDialog):
         self.setWindowTitle("Select Film Stock")
         self.resize(800, 500)
 
-        self.selected_film = None
-        self.highlighted_stock = None
+        self.selected_film: str | None = None
+        self.highlighted_stock: str | None = None
 
-        self.film_stocks = film_stocks
+        self.film_stocks = film_stocks or {}
         self.film_tags = {
             x: x.lower() + " " + " ".join(str(z).lower() for z in y.values()) + " " + x
             for x, y in self.film_stocks.items()
@@ -168,10 +168,10 @@ class FilmStockSelectorWindow(QDialog):
         self.sidebar_keys = sidebar_keys or all_keys
         self.image_key = image_key
 
-        self.grid_widgets = {}
-        self.list_widgets = {}
+        self.grid_widgets: dict[str, QWidget] = {}
+        self.list_widgets: dict[str, QWidget] = {}
 
-        self.current_max_cols = None
+        self.current_max_cols: int | None = None
 
         self.sort_combo = WideComboBox(base_color=BACKGROUND_COLOR)
         self.group_combo = WideComboBox(base_color=BACKGROUND_COLOR)
@@ -291,7 +291,7 @@ class FilmStockSelectorWindow(QDialog):
                 QTimer.singleShot(0, self.populate_grid_view)
         return super().eventFilter(obj, event)
 
-    def sort_and_group_stocks(self) -> dict:
+    def sort_and_group_stocks(self) -> list[tuple[str | None, list[str]]]:
         """Sort, filter, and group the available film stocks.
 
         Returns:
@@ -302,13 +302,13 @@ class FilmStockSelectorWindow(QDialog):
         group_key = self.group_combo.currentText()
         filter_key = self.search_bar.text().lower()
 
-        def safe_key(stock, key):
+        def safe_key(stock: dict[str, Any], key: str) -> tuple[bool, Any]:
             val = stock.get(key)
             if isinstance(val, str):
                 return (val is not None, val.lower())
             return (val is not None, val)
 
-        def filter_search(tags, filter_key):
+        def filter_search(tags: str, filter_key: str) -> bool:
             return all(x in tags for x in filter_key.split(" "))
 
         filtered_stocks = {
@@ -327,10 +327,10 @@ class FilmStockSelectorWindow(QDialog):
         if group_key == "none" or group_key is None:
             return [(None, sorted_stocks)]
 
-        groups = {}
+        groups: dict[str, list[str]] = {}
         for stock in sorted_stocks:
             key = self.film_stocks[stock].get(group_key)
-            display_key = key if key is not None else self.UNKNOWN_LABEL
+            display_key = str(key) if key is not None else self.UNKNOWN_LABEL
             groups.setdefault(display_key, []).append(stock)
 
         return sorted(groups.items(), key=lambda x: (x[0] != self.UNKNOWN_LABEL, x[0]))
@@ -395,8 +395,9 @@ class FilmStockSelectorWindow(QDialog):
         self.list_widgets = {}
 
         for i in reversed(range(self.list_layout.count())):
-            widget = self.list_layout.itemAt(i).widget()
-            if widget:
+            item = self.list_layout.itemAt(i)
+            widget = item.widget() if item is not None else None
+            if widget is not None:
                 widget.setParent(None)
 
         for group_key, group in self.sort_and_group_stocks():
@@ -442,8 +443,9 @@ class FilmStockSelectorWindow(QDialog):
 
         while self.grid_layout.count():
             child = self.grid_layout.takeAt(0)
-            if child.widget():
-                child.widget().deleteLater()
+            widget = child.widget() if child is not None else None
+            if widget is not None:
+                widget.deleteLater()
 
         col_width = 150
         col_height = 100

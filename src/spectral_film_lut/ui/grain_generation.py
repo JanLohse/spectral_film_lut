@@ -4,7 +4,7 @@ import math
 import os
 import sys
 from functools import cache
-from typing import Any
+from typing import Any, cast
 
 import cv2 as cv
 import imageio
@@ -43,12 +43,12 @@ from spectral_film_lut.ui.widgets.controls import (
 
 
 @cache
-def gaussian_noise_cache(shape):
+def gaussian_noise_cache(shape: tuple[int, int]) -> np.ndarray:
     """Compute and cache Gaussian noise for a given shape."""
     return np.random.default_rng().standard_normal(shape, dtype=DEFAULT_DTYPE)
 
 
-def gaussian_noise(shape, cached=False):
+def gaussian_noise(shape: tuple[int, ...], cached: bool = False) -> np.ndarray:
     """Generate Gaussian noise, optionally from a cached random map.
 
     Args:
@@ -73,7 +73,7 @@ def gaussian_noise(shape, cached=False):
 
 
 def two_component_params(
-    grain_size_mm: float, sigma: float, p=2
+    grain_size_mm: float, sigma: float, p: float = 2
 ) -> tuple[float, float, float, float]:
     r"""Return parameters for a two-component grain size approximation.
 
@@ -103,7 +103,7 @@ def two_component_params(
     d2 = math.exp(mu + sigma)
 
     # Normal CDF using erf
-    def std_norm_cdf(x):
+    def std_norm_cdf(x: float) -> float:
         return 0.5 * (1.0 + math.erf(x / math.sqrt(2.0)))
 
     # Using closed-form: W1 = Phi( (ln(split) - (mu + p*sigma^2)) / sigma )
@@ -116,7 +116,7 @@ def two_component_params(
 
 def grain_kernel(
     pixel_size_mm: float, grain_size_mm: float = 0.006, grain_sigma: float = 0.3
-) -> np.ndarray:
+) -> np.ndarray | None:
     r"""Compute a convolution kernel for film grain.
 
     Based on the paper *Simulating Film Grain using the Noise-Power Spectrum* by Ian
@@ -164,7 +164,7 @@ def grain_kernel(
 
 
 def generate_grain(
-    shape: tuple[int, int],
+    shape: tuple[int, int, int],
     scale: float,
     grain_size_mm: float = 0.006,
     bw_grain: bool = False,
@@ -245,7 +245,7 @@ def output_file(noise: np.ndarray, file_format: str, filename: str, ext: str) ->
         ext: File extension.
 
     """
-    kwargs = FILE_FORMATS[file_format]["kwargs"]
+    kwargs = cast(dict[str, Any], FILE_FORMATS[file_format]["kwargs"])
     # Write output
     if file_format.endswith("Sequence"):
         os.makedirs(filename, exist_ok=True)
@@ -361,7 +361,7 @@ class ExportGrainDialog(QDialog):
         ok_button.clicked.connect(self.export_noise)
         cancel_button.clicked.connect(self.reject)
 
-    def get_values(self):
+    def get_values(self) -> tuple[int, int, int, int, str, float, float, float]:
         """Read and validate the export settings.
 
         Returns:
@@ -393,7 +393,7 @@ class ExportGrainDialog(QDialog):
         width, height, frames, channels, file_format, frame_rate, scale, grain_size = (
             self.get_values()
         )
-        ext = FILE_FORMATS[file_format]["extension"]
+        ext = cast(str, FILE_FORMATS[file_format]["extension"])
 
         filename, ok = QFileDialog.getSaveFileName(self, "Choose output file", "", "*" + ext)
         if not ok or not filename:
@@ -430,7 +430,7 @@ QProgressBar::chunk {{
         self.cancelled = False
         self.progress_dialog.canceled.connect(self.cancel)
 
-        kwargs = FILE_FORMATS[file_format]["kwargs"]
+        kwargs = cast(dict[str, Any], FILE_FORMATS[file_format]["kwargs"])
         if file_format.endswith("Sequence"):
             os.makedirs(filename, exist_ok=True)
             for i in range(frames):
@@ -444,7 +444,7 @@ QProgressBar::chunk {{
                 self.progress_dialog.setLabelText(f"Exported {i + 1}/{frames} frames")
                 self.progress_dialog.setValue(i + 1)
         else:
-            with imageio.get_writer(filename, fps=frame_rate, **kwargs) as writer:
+            with cast(Any, imageio.get_writer(filename, fps=frame_rate, **kwargs)) as writer:
                 for i in range(frames):
                     if self.cancelled:
                         break

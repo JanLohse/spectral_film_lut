@@ -674,10 +674,10 @@ class BaseSliderWidget(QWidget):
         self.duration_wheel_fast = 40  # Milliseconds
         self.duration_wheel_default = 180  # Milliseconds
 
-        self.layout = QHBoxLayout()
-        self.setLayout(self.layout)
-        self.layout.setContentsMargins(0, 0, 0, 0)
-        self.layout.setAlignment(Qt.AlignmentFlag.AlignVCenter)
+        self._layout = QHBoxLayout()
+        self.setLayout(self._layout)
+        self._layout.setContentsMargins(0, 0, 0, 0)
+        self._layout.setAlignment(Qt.AlignmentFlag.AlignVCenter)
 
         self.slider = CoreGradientSlider(continuous=continuous)
         self.slider.setOrientation(Qt.Orientation.Horizontal)
@@ -687,8 +687,8 @@ class BaseSliderWidget(QWidget):
         self.text.setFixedWidth(40)  # Expanded slightly to protect 3-decimal values
         self.text.editingFinished.connect(self._apply_text_value)
 
-        self.layout.addWidget(self.slider)
-        self.layout.addWidget(self.text)
+        self._layout.addWidget(self.slider)
+        self._layout.addWidget(self.text)
 
         self.slider.valueChanged.connect(self._handle_value_changed)
         self.slider.wheelEvent = self.customWheelEvent
@@ -707,6 +707,10 @@ class BaseSliderWidget(QWidget):
 
     def getValue(self):
         """Return the slider's mapped value."""
+        raise NotImplementedError
+
+    def setValue(self, value: float) -> None:
+        """Set the slider's mapped value."""
         raise NotImplementedError
 
     def customWheelEvent(self, event: QWheelEvent) -> None:
@@ -795,7 +799,7 @@ class Slider(BaseSliderWidget):
 
     def __init__(self, continuous=True, *args, **kwargs) -> None:
         """Initialize the linear value slider."""
-        super().__init__(*args, continuous=continuous, **kwargs)
+        super().__init__(continuous, *args, **kwargs)
         self.setMinMaxTicks(0, 1, 1)
 
     def setMinMaxTicks(self, min_val, max_val, enumerator=1, denominator=1, default=0) -> None:
@@ -840,7 +844,7 @@ class SliderLog(BaseSliderWidget):
 
     def __init__(self, continuous=True, *args, **kwargs) -> None:
         """Initialize the logarithmic value slider."""
-        super().__init__(*args, continuous=continuous, **kwargs)
+        super().__init__(continuous, *args, **kwargs)
         self.setMinMaxSteps(1, 10, 100, 3)
 
     def setMinMaxSteps(self, min_val, max_val, steps=100, default=1, precision=None) -> None:
@@ -882,7 +886,7 @@ class AnimatedButton(QPushButton):
 
     def __init__(self, text=None, base_color=None, *args, **kwargs) -> None:
         """Initialize the animated push button."""
-        super().__init__(*args, text=text, **kwargs)
+        super().__init__(text, *args, **kwargs)
 
         # Colors (tweak these)
         if base_color is None:
