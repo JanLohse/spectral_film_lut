@@ -41,7 +41,8 @@ Use **Tasks: Run Task** to run any of the configured tasks:
 - **Run tests** runs the full test suite with `uv run pytest`.
 - **Run Ruff** checks the project with `uv run ruff check .`.
 - **Run ty** type-checks the project with `uv run ty check`.
-- **Serve documentation** runs `uv run zensical serve` to preview the docs locally.
+- **Serve documentation** generates API reference pages with `uv run docs/ref-gen.py`,
+  then runs `uv run zensical serve` to preview the docs locally.
 
 Tests can also be run from VS Code's Testing view. Python test discovery is configured to use pytest and the `tests` directory.
 

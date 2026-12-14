@@ -4,5 +4,6 @@
         "ms-python.debugpy",
         "astral-sh.ty",
         "charliermarsh.ruff",
+        "tamasfe.even-better-toml",
     ]
 }

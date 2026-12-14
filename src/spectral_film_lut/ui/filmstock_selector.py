@@ -91,7 +91,7 @@ class FilmStockSelector(QWidget):
         self.kwargs["default_filter"] = dialog.get_filter_key()
         self.kwargs["view_state"] = dialog.view_toggle.isChecked()
 
-    def setEnabled(self, a0) -> None:
+    def setEnabled(self, a0: bool) -> None:
         """Enable or disable the selector controls.
 
         Args:

@@ -44,7 +44,7 @@
         {
             "label": "Serve documentation",
             "type": "shell",
-            "command": "uv run zensical serve",
+            "command": "uv run docs/ref-gen.py && uv run zensical serve",
             "problemMatcher": []
         }
     ]

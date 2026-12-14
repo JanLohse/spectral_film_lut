@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QProgressDialog,
     QVBoxLayout,
+    QWidget,
 )
 
 from spectral_film_lut.config import DEFAULT_DTYPE
@@ -204,7 +205,13 @@ def generate_grain(
 
 
 def generate_grain_frame(
-    width, height, channels, scale, grain_size_mm=0.06, std_div=0.001, grain_sigma=0.3
+    width: int,
+    height: int,
+    channels: int,
+    scale: float,
+    grain_size_mm: float = 0.06,
+    std_div: float = 0.001,
+    grain_sigma: float = 0.3,
 ) -> np.ndarray:
     """Generate a single grain frame scaled to 8-bit integer values.
 
@@ -261,7 +268,7 @@ def output_file(noise: np.ndarray, file_format: str, filename: str, ext: str) ->
 class ExportGrainDialog(QDialog):
     """Dialog for exporting random grain overlays as images or video."""
 
-    def __init__(self, parent=None) -> None:
+    def __init__(self, parent: QWidget | None = None) -> None:
         """Initialize the grain export dialog.
 
         Args:

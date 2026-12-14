@@ -2,6 +2,7 @@
 {
     // Use the project-local virtual environment.
     "python.defaultInterpreterPath": "${workspaceFolder}/.venv",
+    "python.terminal.activateEnvironment": true,
 
     // Show a visual guide at the configured Ruff line length.
     "editor.rulers": [100],
