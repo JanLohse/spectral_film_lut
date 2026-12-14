@@ -35,11 +35,11 @@ class FilmStockSelector(QWidget):
 
     def __init__(
         self,
-        film_stocks: dict,
+        film_stocks: dict[str, dict[str, Any]],
         main_parent: QWidget,
         parent: QWidget | None,
         **kwargs: Any,
-    ):
+    ) -> None:
         """Provide a combo box for selecting and inspecting film stocks.
 
         It can open a
@@ -57,7 +57,7 @@ class FilmStockSelector(QWidget):
         self.kwargs = kwargs
 
         self.film_combo = WideComboBox(parent)
-        self.film_combo.addItems(self.film_stocks.keys())
+        self.film_combo.addItems(list(self.film_stocks))
         self.select_button = AnimatedButton()
         self.select_button.setIcon(QIcon(ICON_PATH))
         self.select_button.setFixedWidth(25)
@@ -74,7 +74,7 @@ class FilmStockSelector(QWidget):
 
         self.main_parent = main_parent
 
-    def open_selector(self):
+    def open_selector(self) -> None:
         """Open the film stock selector window."""
         current_stock = self.film_combo.currentText()
         dialog = FilmStockSelectorWindow(
@@ -91,7 +91,7 @@ class FilmStockSelector(QWidget):
         self.kwargs["default_filter"] = dialog.get_filter_key()
         self.kwargs["view_state"] = dialog.view_toggle.isChecked()
 
-    def setEnabled(self, a0):
+    def setEnabled(self, a0: bool) -> None:
         """Enable or disable the selector controls.
 
         Args:
@@ -111,7 +111,7 @@ class FilmStockSelectorWindow(QDialog):
     def __init__(
         self,
         parent: QWidget | None = None,
-        film_stocks: dict | None = None,
+        film_stocks: dict[str, dict[str, Any]] | None = None,
         sort_keys: list[str] | None = None,
         group_keys: list[str] | None = None,
         list_keys: list[str] | None = None,
@@ -122,7 +122,7 @@ class FilmStockSelectorWindow(QDialog):
         highlighted_stock: str | None = None,
         image_key: str | None = None,
         view_state: bool | None = None,
-    ):
+    ) -> None:
         """Choose a film stock and show detailed information.
 
         The popup provides
@@ -149,10 +149,10 @@ class FilmStockSelectorWindow(QDialog):
         self.setWindowTitle("Select Film Stock")
         self.resize(800, 500)
 
-        self.selected_film = None
-        self.highlighted_stock = None
+        self.selected_film: str | None = None
+        self.highlighted_stock: str | None = None
 
-        self.film_stocks = film_stocks
+        self.film_stocks = film_stocks or {}
         self.film_tags = {
             x: x.lower() + " " + " ".join(str(z).lower() for z in y.values()) + " " + x
             for x, y in self.film_stocks.items()
@@ -168,10 +168,10 @@ class FilmStockSelectorWindow(QDialog):
         self.sidebar_keys = sidebar_keys or all_keys
         self.image_key = image_key
 
-        self.grid_widgets = {}
-        self.list_widgets = {}
+        self.grid_widgets: dict[str, QWidget] = {}
+        self.list_widgets: dict[str, QWidget] = {}
 
-        self.current_max_cols = None
+        self.current_max_cols: int | None = None
 
         self.sort_combo = WideComboBox(base_color=BACKGROUND_COLOR)
         self.group_combo = WideComboBox(base_color=BACKGROUND_COLOR)
@@ -291,7 +291,7 @@ class FilmStockSelectorWindow(QDialog):
                 QTimer.singleShot(0, self.populate_grid_view)
         return super().eventFilter(obj, event)
 
-    def sort_and_group_stocks(self) -> dict:
+    def sort_and_group_stocks(self) -> list[tuple[str | None, list[str]]]:
         """Sort, filter, and group the available film stocks.
 
         Returns:
@@ -302,13 +302,13 @@ class FilmStockSelectorWindow(QDialog):
         group_key = self.group_combo.currentText()
         filter_key = self.search_bar.text().lower()
 
-        def safe_key(stock, key):
+        def safe_key(stock: dict[str, Any], key: str) -> tuple[bool, Any]:
             val = stock.get(key)
             if isinstance(val, str):
                 return (val is not None, val.lower())
             return (val is not None, val)
 
-        def filter_search(tags, filter_key):
+        def filter_search(tags: str, filter_key: str) -> bool:
             return all(x in tags for x in filter_key.split(" "))
 
         filtered_stocks = {
@@ -327,15 +327,15 @@ class FilmStockSelectorWindow(QDialog):
         if group_key == "none" or group_key is None:
             return [(None, sorted_stocks)]
 
-        groups = {}
+        groups: dict[str, list[str]] = {}
         for stock in sorted_stocks:
             key = self.film_stocks[stock].get(group_key)
-            display_key = key if key is not None else self.UNKNOWN_LABEL
+            display_key = str(key) if key is not None else self.UNKNOWN_LABEL
             groups.setdefault(display_key, []).append(stock)
 
         return sorted(groups.items(), key=lambda x: (x[0] != self.UNKNOWN_LABEL, x[0]))
 
-    def update_sidebar(self, stock):
+    def update_sidebar(self, stock) -> None:
         """Update the sidebar details for a film stock."""
         if self.image_key is not None and self.image_key in self.film_stocks[stock]:
             original_pixmap = QPixmap.fromImage(self.film_stocks[stock][self.image_key])
@@ -352,7 +352,7 @@ class FilmStockSelectorWindow(QDialog):
                 detail_text += f"{key}: {self.film_stocks[stock].get(key, '')}\n"
         self.detail_label.setText(detail_text)
 
-    def highlight_widget(self, stock=None):
+    def highlight_widget(self, stock=None) -> None:
         """Highlight the list and grid entry for a stock."""
         if stock is not None:
             if stock in self.grid_widgets and stock in self.list_widgets:
@@ -384,19 +384,20 @@ class FilmStockSelectorWindow(QDialog):
         if stock is not None:
             self.update_sidebar(stock)
 
-    def confirm_selection(self):
+    def confirm_selection(self) -> None:
         """Accept the currently highlighted film stock."""
         if self.highlighted_stock:
             self.selected_film = self.highlighted_stock
             self.accept()
 
-    def populate_list_view(self):
+    def populate_list_view(self) -> None:
         """Populate the grouped list view."""
         self.list_widgets = {}
 
         for i in reversed(range(self.list_layout.count())):
-            widget = self.list_layout.itemAt(i).widget()
-            if widget:
+            item = self.list_layout.itemAt(i)
+            widget = item.widget() if item is not None else None
+            if widget is not None:
                 widget.setParent(None)
 
         for group_key, group in self.sort_and_group_stocks():
@@ -436,14 +437,15 @@ class FilmStockSelectorWindow(QDialog):
 
                 self.list_widgets[stock] = item_widget
 
-    def populate_grid_view(self):
+    def populate_grid_view(self) -> None:
         """Populate the grouped grid view."""
         self.grid_widgets = {}
 
         while self.grid_layout.count():
             child = self.grid_layout.takeAt(0)
-            if child.widget():
-                child.widget().deleteLater()
+            widget = child.widget() if child is not None else None
+            if widget is not None:
+                widget.deleteLater()
 
         col_width = 150
         col_height = 100
@@ -509,12 +511,12 @@ class FilmStockSelectorWindow(QDialog):
         self.highlight_widget()
         self.ensure_highlighted_visible()
 
-    def update_views(self):
+    def update_views(self) -> None:
         """Refresh both film-stock views after a filter or sort change."""
         self.populate_list_view()
         self.populate_grid_view()
 
-    def toggle_view(self, checked):
+    def toggle_view(self, checked) -> None:
         """Switch between list and grid views."""
         self.stacked_view.setCurrentIndex(1 if checked else 0)
         self.ensure_highlighted_visible()
@@ -535,7 +537,7 @@ class FilmStockSelectorWindow(QDialog):
         """Return the active search filter."""
         return self.search_bar.text()
 
-    def ensure_highlighted_visible(self):
+    def ensure_highlighted_visible(self) -> None:
         """Scroll the active view so the highlighted stock is visible."""
         if self.highlighted_stock is None:
             return

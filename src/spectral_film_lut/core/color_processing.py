@@ -16,7 +16,7 @@ from spectral_film_lut.core.color_space import (
 from spectral_film_lut.core.xy_lut import apply_2d_lut, xyS_to_XYZ
 
 
-def CCT_to_xy(CCT):
+def CCT_to_xy(CCT: float) -> np.ndarray:
     """Convert a color temperature in kelvin to the closest CIE xy coordinates.
 
     Args:
@@ -156,15 +156,16 @@ def output_color_transform(
         lut_XYZ = colour.Oklab_to_XYZ(lut_oklab)
 
     # convert to output color space
-    if output_gamut != "CIE XYZ":
-        lut_XYZ @= COLOR_SPACES[output_gamut].xyz_to_rgb.T
+    color_space = COLOR_SPACES[output_gamut]
+    if color_space is not None:
+        lut_XYZ @= color_space.xyz_to_rgb.T
 
     # compress gamut
     lut_XYZ = compress_gamut(lut_XYZ, gamut_compression=gamut_compression)
 
     # restore correct luminance after gamut compression
-    if output_gamut != "CIE XYZ":
-        lut_Y_compressed = (lut_XYZ @ COLOR_SPACES[output_gamut].rgb_to_xyz.T)[..., 1:2]
+    if color_space is not None:
+        lut_Y_compressed = (lut_XYZ @ color_space.rgb_to_xyz.T)[..., 1:2]
     else:
         lut_Y_compressed = lut_XYZ[..., 1:2]
     lut_XYZ *= lut_Y_original / lut_Y_compressed
@@ -295,12 +296,12 @@ def output_transform(
     if shadow_comp:
         image = simple_shadow_compensation(image, shadow_comp)
 
-    image = GAMMA_FUNCTIONS[gamma_func](image)
+    image = np.asarray(GAMMA_FUNCTIONS[gamma_func](image))
 
     return image
 
 
-def CCT_to_XYZ(CCT: float | int, Y: float = 1.0, tint: float = 0.0) -> np.ndarray:
+def CCT_to_XYZ(CCT: float, Y: float = 1.0, tint: float = 0.0) -> np.ndarray:
     """Convert a color temperature in kelvin to CIE XYZ.
 
     Args:
@@ -343,7 +344,7 @@ EXP_TO_ACES = np.array(
 def apd_to_xyz(
     apd: np.ndarray,
     inversion_gamma: float = 2.0,
-    projector_kelvin: float | int = 6500,
+    projector_kelvin: float = 6500,
     exp_to_xyz: np.ndarray | None = None,
 ) -> np.ndarray:
     """Adapt the ADX-to-ACES transform for APD input.
@@ -392,7 +393,7 @@ def apd_to_xyz(
 def bw_inversion(
     apd: np.ndarray,
     inversion_gamma: float = 2.0,
-    projector_kelvin: float | int = 6500,
+    projector_kelvin: float = 6500,
 ) -> np.ndarray:
     """Invert BW APD density values similar to `apd_to_xyz`.
 

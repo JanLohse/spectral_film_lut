@@ -45,17 +45,23 @@ import functools
 import logging
 import math
 from collections.abc import Callable
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 import colour
 import numpy as np
-from numba import njit, prange
+from numba import njit
+from numba import prange as _prange
 from scipy.optimize import nnls
 from scipy.spatial import Delaunay
 
 from spectral_film_lut.config import DEFAULT_DTYPE, SPECTRAL_SHAPE
 
 logger = logging.getLogger(__name__)
+
+if TYPE_CHECKING:
+    prange = range
+else:
+    prange = _prange
 
 # Color Matching Functions (CMFs)
 
@@ -467,7 +473,7 @@ MethodHandler = Callable[[int, np.ndarray], np.ndarray]
 _METHOD_REGISTRY: dict[str, MethodHandler] = {}
 
 
-def register_method(name: str):
+def register_method(name: str) -> Callable[[MethodHandler], MethodHandler]:
     """Register a spectral upsampling LUT generator.
 
     Args:
@@ -499,7 +505,7 @@ def _generate_pure_nnls(resolution: int, cmfs: np.ndarray) -> np.ndarray:
 
 def _generate_lstsq_matrix(
     illuminants: tuple[str, ...] = ALL_ILLUMINANT_KEYS,
-):
+) -> np.ndarray:
     all_xyz, all_spectra_norm = _get_training_data(illuminants, True)
 
     matrix, _, _, _ = np.linalg.lstsq(all_xyz, all_spectra_norm, rcond=False)
@@ -544,7 +550,7 @@ def _prepare_target_xyz(valid_xyz: np.ndarray) -> np.ndarray:
     min_c = np.min(rgb, axis=-1, keepdims=True)
     rgb_shifted = rgb + np.maximum(0.0, -min_c)
     max_c = np.max(rgb_shifted, axis=-1, keepdims=True)
-    max_c[max_c == 0.0] = 1.0
+    max_c[np.isclose(max_c, 0.0)] = 1.0
 
     with colour.domain_range_scale("1"):
         return colour.RGB_to_XYZ(rgb_shifted / max_c, "sRGB")
@@ -598,7 +604,7 @@ def _evaluate_xyz_to_sd(
 
 def _generate_colour_sd_lut(
     resolution: int,
-    cmfs: np.ndarray | colour.SpectralDistribution = None,
+    cmfs: np.ndarray | colour.SpectralDistribution | None = None,
     method: str = "Mallett 2019",
 ) -> np.ndarray:
     """Generate a 2D xy chromaticity-to-spectrum LUT using colour.XYZ_to_sd."""
@@ -615,15 +621,9 @@ def _generate_colour_sd_lut(
     valid_xyz = xyz_flat[valid_flat]
 
     # Target spectral shape and wavelength count
-    if hasattr(cmfs, "shape") and isinstance(cmfs.shape, colour.SpectralShape):
-        target_shape = cmfs.shape
-    elif hasattr(cmfs, "spectral_shape"):
-        target_shape = cmfs.spectral_shape
-    else:
-        target_shape = SPECTRAL_SHAPE
-
-    cmf_matrix = cmfs.values if hasattr(cmfs, "values") else cmfs
-    num_wavelengths = cmf_matrix.shape[0] if cmf_matrix is not None else target_shape.count
+    target_shape = cmfs.shape if isinstance(cmfs, colour.SpectralDistribution) else SPECTRAL_SHAPE
+    cmf_matrix = cmfs.values if isinstance(cmfs, colour.SpectralDistribution) else cmfs
+    num_wavelengths = cmf_matrix.shape[0] if cmf_matrix is not None else len(target_shape)
 
     # Evaluate spectra
     lut_flat = np.zeros((resolution * resolution, num_wavelengths), dtype=DEFAULT_DTYPE)
@@ -687,4 +687,4 @@ def get_spectrum_lut(
 
     handler = _METHOD_REGISTRY[method]
 
-    return handler(resolution=resolution, cmfs=XYZ_CMFS)
+    return handler(resolution, XYZ_CMFS)

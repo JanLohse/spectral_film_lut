@@ -1,0 +1,34 @@
+
+{
+    // Use the project-local virtual environment.
+    "python.defaultInterpreterPath": "${workspaceFolder}/.venv",
+    "python.terminal.activateEnvironment": true,
+
+    // Show a visual guide at the configured Ruff line length.
+    "editor.rulers": [100],
+    "editor.wordWrap": "off",
+
+    // Format Python files with Ruff when saving.
+    "[python]": {
+        "editor.defaultFormatter": "charliermarsh.ruff",
+        "editor.formatOnSave": true,
+        "editor.codeActionsOnSave": {
+            "source.fixAll.ruff": "explicit",
+            "source.organizeImports.ruff": "explicit"
+        }
+    },
+
+    // Ruff linting.
+    "ruff.enable": true,
+    "ruff.lint.enable": true,
+
+    // Use ty instead of another Python language server.
+    "python.languageServer": "None",
+
+    // Use the project-local environment for pytest.
+    "python.testing.pytestEnabled": true,
+    "python.testing.unittestEnabled": false,
+    "python.testing.pytestArgs": [
+        "tests"
+    ]
+}

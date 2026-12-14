@@ -29,6 +29,7 @@ dev = [
     "pyinstaller>=6.22.3",
     "pytest>=8.4.0",
     "ruff>=0.16.8",
+    "ty>=1.4.0",
     "zensical>=0.0.63",
 ]
 install = [
@@ -68,10 +69,22 @@ select = [
     "T20",
     "D",
     "PT",
+    "ANN",
+    "PYI",
 ]
+preview = true
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**/*.py" = ["S101"]
+"tests/**/*.py" = ["assert"]
+"src/spectral_film_lut/ui/**/*.py" = [
+    "unannotated-parameter",
+    "unannotated-args",
+    "unannotated-kwargs",
+    "missing-return-annotation-for-public-function",
+    "missing-return-annotation-for-private-function",
+    "any-type",
+]
+"src/spectral_film_lut/__init__.py" = ["non-empty-init-module"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -88,3 +101,9 @@ name = "testpypi"
 url = "https://test.pypi.org/simple/"
 publish-url = "https://test.pypi.org/legacy/"
 explicit = true
+
+[tool.ty.rules]
+dynamic-function-decorator-return = "error"
+missing-type-argument = "error"
+possibly-unresolved-reference = "warn"
+unsound-return = "error"

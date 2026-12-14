@@ -5,12 +5,13 @@ from __future__ import annotations
 import logging
 import math
 import time
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, TypedDict, Unpack
 
 import colour
 import numpy as np
 from colour.hints import LiteralRGBColourspace
-from numba import njit, prange
+from numba import njit
+from numba import prange as _prange
 from scipy.ndimage import median_filter
 
 from spectral_film_lut.config import DEFAULT_DTYPE
@@ -29,10 +30,44 @@ from spectral_film_lut.core.xy_lut import UpsampleMethod
 logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
+    prange = range
     from spectral_film_lut.film_spectral import FilmSpectral
+else:
+    prange = _prange
 
 MODES = Literal["full", "print", "negative", "grain"]
 """Conversion modes, i.e., what steps of the pipeline to activate."""
+
+
+class FilmConversionOptions(TypedDict, total=False):
+    """Optional keyword arguments accepted by :func:`film_conversion`."""
+
+    mode: MODES
+    input_colorspace: LiteralRGBColourspace | None
+    exp_kelvin: float
+    tint: float
+    exp_comp: float
+    color_masking: float | None
+    dye_inhibition: float | None
+    adx_coding: bool
+    adx_scaling: float
+    red_light: float
+    green_light: float
+    blue_light: float
+    projector_kelvin: float
+    white_clip: bool
+    white_balance: int
+    output_gamut: COLOR_SPACE_KEYS
+    sat_adjust: float
+    shadow_comp: float
+    gamma_func: GAMMA_KEYS
+    push_pull: float
+    inversion: bool
+    inversion_gamma: float
+    idealized_curve: bool
+    apd_intermediate: bool
+    reference_negative: FilmSpectral | None
+    upsampling_method: UpsampleMethod | str
 
 
 def film_conversion(
@@ -41,17 +76,17 @@ def film_conversion(
     print_film: FilmSpectral | None = None,
     mode: MODES = "full",
     input_colorspace: LiteralRGBColourspace | None = None,
-    exp_kelvin: int | float = 6500,
+    exp_kelvin: float = 6500,
     tint: float = 0.0,
     exp_comp: float = 0.0,
     color_masking: float | None = None,
     dye_inhibition: float | None = None,
     adx_coding: bool = True,
-    adx_scaling: float | int = 1.0,
+    adx_scaling: float = 1.0,
     red_light: float = 0.0,
     green_light: float = 0.0,
     blue_light: float = 0.0,
-    projector_kelvin: int | float = 6500,
+    projector_kelvin: float = 6500,
     white_clip: bool = True,
     white_balance: int = 1,
     output_gamut: COLOR_SPACE_KEYS = "Rec. 709",
@@ -241,15 +276,15 @@ def film_conversion(
 
 
 def create_lut(
-    negative_film,
-    print_film=None,
+    negative_film: FilmSpectral,
+    print_film: FilmSpectral | None = None,
     lut_size: int = 33,
     name: str = "test",
     cube: bool = True,
     verbose: bool = False,
     linear_scaling: float = 1.0,
-    filter_mode: Literal["oversampling", "shift"] | None = None,
-    **kwargs,
+    filter_mode: str | None = None,
+    **kwargs: Unpack[FilmConversionOptions],
 ) -> np.ndarray | str:
     """Create a 3D LUT using film spectral conversions.
 
@@ -470,7 +505,7 @@ def smooth_roll_off(
     y0: float | np.ndarray,
     gamma: float,
     d_min: float = 0.0,
-):
+) -> np.ndarray:
     """Roll off density smoothly toward zero.
 
     Args:
@@ -493,7 +528,7 @@ def linear_roll_off(
     x0: float | np.ndarray,
     y0: float | np.ndarray,
     gamma: float,
-):
+) -> np.ndarray:
     """Roll off values smoothly toward zero.
 
     Args:
@@ -510,7 +545,7 @@ def linear_roll_off(
 
 
 @njit(parallel=True)
-def log_clip(image: np.ndarray):
+def log_clip(image: np.ndarray) -> None:
     """Apply log10 efficiently and clip to 1e-16 for safety."""
     n = image.size
     for i in prange(n):

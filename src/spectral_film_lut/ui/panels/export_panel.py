@@ -33,7 +33,7 @@ def build_export_panel(window, add_option) -> None:
     )
 
     window.output_gamut = WideComboBox(window)
-    window.output_gamut.addItems(COLOR_SPACES.keys())
+    window.output_gamut.addItems(list(COLOR_SPACES))
     add_option(
         window.output_gamut,
         "Output gamut",
@@ -43,7 +43,7 @@ def build_export_panel(window, add_option) -> None:
     )
 
     window.output_gamma = WideComboBox(window)
-    window.output_gamma.addItems(GAMMA_FUNCTIONS.keys())
+    window.output_gamma.addItems(list(GAMMA_FUNCTIONS))
     add_option(
         window.output_gamma,
         "Output gamma",

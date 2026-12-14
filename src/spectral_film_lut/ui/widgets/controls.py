@@ -65,7 +65,7 @@ from spectral_film_lut.ui.theme import (
 class RoundedScrollArea(QScrollArea):
     """A QScrollArea with rounded corners."""
 
-    def __init__(self, radius=None, *args, **kwargs):
+    def __init__(self, radius=None, *args, **kwargs) -> None:
         """Initialize the rounded scroll area."""
         super().__init__(*args, **kwargs)
         if radius is None:
@@ -78,7 +78,7 @@ class RoundedScrollArea(QScrollArea):
 class WideComboBox(QComboBox):
     """A combo box with animated hover and expanded and styled frame."""
 
-    def __init__(self, parent=None, base_color=None):
+    def __init__(self, parent=None, base_color=None) -> None:
         """Initialize the styled combo box."""
         super().__init__(parent)
 
@@ -120,7 +120,7 @@ class WideComboBox(QComboBox):
 
         self.setStyleSheet(self._build_stylesheet(self._color, self._text_color))
 
-    def showPopup(self):
+    def showPopup(self) -> None:
         """Resize the popup to fit its items and display it."""
         # Measure the widest item text
         fm = QFontMetrics(self.view().font())
@@ -132,24 +132,24 @@ class WideComboBox(QComboBox):
         self.view().setMinimumWidth(max(self.width(), max_width))
         super().showPopup()
 
-    def enterEvent(self, event):
+    def enterEvent(self, event) -> None:
         """Animate the combo box toward its hover color."""
         self._start_color_animation(self._hover_color, HOVER_DURATION // 2)
         super().enterEvent(event)
 
-    def leaveEvent(self, event):
+    def leaveEvent(self, event) -> None:
         """Animate the combo box toward its base color."""
         self._start_color_animation(self._base_color, HOVER_DURATION)
         super().leaveEvent(event)
 
-    def mousePressEvent(self, event):
+    def mousePressEvent(self, event) -> None:
         """Animate the combo box toward its pressed color."""
         # Animate background quickly and change text color instantly
         self._start_color_animation(self._pressed_color, PRESS_DURATION)
         self._set_text_color(self._pressed_text_color)
         super().mousePressEvent(event)
 
-    def mouseReleaseEvent(self, event):
+    def mouseReleaseEvent(self, event) -> None:
         """Restore the combo box color after a mouse release."""
         # Restore background and text color depending on mouse position
         target_bg = self._hover_color if self.underMouse() else self._base_color
@@ -157,7 +157,7 @@ class WideComboBox(QComboBox):
         self._set_text_color(self._base_text_color)
         super().mouseReleaseEvent(event)
 
-    def _start_color_animation(self, target: QColor, duration: int):
+    def _start_color_animation(self, target: QColor, duration: int) -> None:
         self._anim.stop()
         self._anim.setDuration(duration)
         self._anim.setStartValue(QColor(self._color))
@@ -168,7 +168,7 @@ class WideComboBox(QComboBox):
         """Return the current combo box color."""
         return self._color
 
-    def setColor(self, color: QColor):
+    def setColor(self, color: QColor) -> None:
         """Set the combo box color."""
         self._color = QColor(color)
         self.setStyleSheet(self._build_stylesheet(self._color, self._text_color))
@@ -186,7 +186,7 @@ class WideComboBox(QComboBox):
         }}
         """
 
-    def _set_text_color(self, color: QColor):
+    def _set_text_color(self, color: QColor) -> None:
         """Instantly updates the text color (no animation)."""
         self._text_color = QColor(color)
         self.setStyleSheet(self._build_stylesheet(self._color, self._text_color))
@@ -228,7 +228,7 @@ class Worker(QRunnable):
     :param kwargs: Keywords to pass to the callback function
     """
 
-    def __init__(self, fn, *args, **kwargs):
+    def __init__(self, fn, *args, **kwargs) -> None:
         """Initialize the worker with a callback and arguments."""
         super().__init__()
         self.fn = fn
@@ -239,7 +239,7 @@ class Worker(QRunnable):
         self.kwargs["progress_callback"] = self.signals.progress
 
     @Slot()
-    def run(self):
+    def run(self) -> None:
         """Execute the worker callback and emit its signals."""
         try:
             result = self.fn(*self.args, **self.kwargs)
@@ -256,7 +256,7 @@ class Worker(QRunnable):
 class FileSelector(QWidget):
     """A widget with a src line edit and a button to open a system file selector."""
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, **kwargs) -> None:
         """Initialize the file selector controls."""
         super().__init__(*args, **kwargs)
         layout = QHBoxLayout()
@@ -277,7 +277,7 @@ class FileSelector(QWidget):
 
         self.show()
 
-    def open_file_dialog(self):
+    def open_file_dialog(self) -> None:
         """Open a file dialog and select the chosen path."""
         filename, _ = QFileDialog.getOpenFileName(self, "Select a File", "", self.filetype)
         if filename:
@@ -304,7 +304,7 @@ class CoreGradientSlider(QSlider):
         base_color=BASE_COLOR,
         handle_color=TEXT_PRIMARY,
         **kwargs,
-    ):
+    ) -> None:
         """Initialize the gradient slider and its animations."""
         super().__init__(*args, **kwargs)
         self.gradient = None
@@ -362,7 +362,7 @@ class CoreGradientSlider(QSlider):
         return self._hoverProgress
 
     @hoverProgress.setter
-    def hoverProgress(self, value):
+    def hoverProgress(self, value) -> None:
         """Set the hover animation progress."""
         self._hoverProgress = value
         self.update()
@@ -377,7 +377,7 @@ class CoreGradientSlider(QSlider):
         return self._visualValue
 
     @visualValue.setter
-    def visualValue(self, value):
+    def visualValue(self, value) -> None:
         """Set and synchronize the animated visual value."""
         self._visualValue = value
 
@@ -394,7 +394,7 @@ class CoreGradientSlider(QSlider):
 
         self.update()
 
-    def set_color_gradient(self, start_color, end_color, steps=10, blend_in_lab=True):
+    def set_color_gradient(self, start_color, end_color, steps=10, blend_in_lab=True) -> None:
         """Set the slider's gradient between two colors."""
         if blend_in_lab:
             start_color = colour.convert(start_color, "Oklch", "Oklab")
@@ -415,7 +415,7 @@ class CoreGradientSlider(QSlider):
         ]
         self.update()
 
-    def sliderChange(self, change):
+    def sliderChange(self, change) -> None:
         """Start glide animation when the slider value changes."""
         super().sliderChange(change)
         if change == QSlider.SliderChange.SliderValueChange:
@@ -425,7 +425,7 @@ class CoreGradientSlider(QSlider):
             target_value = float(self.value())
             self._kick_glide_animation(target_value)
 
-    def mousePressEvent(self, event):
+    def mousePressEvent(self, event) -> None:
         """Handle a slider press and set the nearest value."""
         if event.button() == Qt.MouseButton.LeftButton:
             target_value = self._get_value_from_mouse(event)
@@ -442,7 +442,7 @@ class CoreGradientSlider(QSlider):
         else:
             super().mousePressEvent(event)
 
-    def mouseMoveEvent(self, event):
+    def mouseMoveEvent(self, event) -> None:
         """Update the slider value while dragging."""
         if self.isSliderDown():
             target_value = self._get_value_from_mouse(event)
@@ -480,7 +480,7 @@ class CoreGradientSlider(QSlider):
         else:
             super().mouseMoveEvent(event)
 
-    def mouseReleaseEvent(self, event):
+    def mouseReleaseEvent(self, event) -> None:
         """Finish a slider mouse interaction."""
         if event.button() == Qt.MouseButton.LeftButton:
             self.setSliderDown(False)
@@ -490,7 +490,7 @@ class CoreGradientSlider(QSlider):
         else:
             super().mouseReleaseEvent(event)
 
-    def _kick_glide_animation(self, target_value):
+    def _kick_glide_animation(self, target_value) -> None:
         if self._visualValue != target_value:
             self.scroll_anim.stop()
             self.scroll_anim.setStartValue(self._visualValue)
@@ -512,7 +512,7 @@ class CoreGradientSlider(QSlider):
 
         return round(self.minimum() + (fraction * range_len))
 
-    def enterEvent(self, event):
+    def enterEvent(self, event) -> None:
         """Start the hover animation."""
         self._hover = True
         self.hover_anim.stop()
@@ -521,7 +521,7 @@ class CoreGradientSlider(QSlider):
         self.hover_anim.start()
         super().enterEvent(event)
 
-    def leaveEvent(self, event):
+    def leaveEvent(self, event) -> None:
         """End the hover animation."""
         self._hover = False
         self.hover_anim.stop()
@@ -530,7 +530,7 @@ class CoreGradientSlider(QSlider):
         self.hover_anim.start()
         super().leaveEvent(event)
 
-    def paintEvent(self, event):
+    def paintEvent(self, event) -> None:
         """Paint the slider groove and handle."""
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -640,12 +640,12 @@ class CoreGradientSlider(QSlider):
         """Return the groove thickness."""
         return self.groove_thickness
 
-    def set_reference_value(self, value: int):
+    def set_reference_value(self, value: int) -> None:
         """Set the reference value used for visual alignment."""
         self.reference_value = value
         self.update()
 
-    def setValueSilently(self, raw_step: int):
+    def setValueSilently(self, raw_step: int) -> None:
         """Set a slider value without emitting change signals."""
         self._visualValue = float(raw_step)
         self._lastEmittedValue = raw_step
@@ -664,7 +664,7 @@ class BaseSliderWidget(QWidget):
 
     valueChanged = Signal(float)
 
-    def __init__(self, continuous=True, *args, **kwargs):
+    def __init__(self, continuous=True, *args, **kwargs) -> None:
         """Initialize the shared slider layout and interactions."""
         super().__init__(*args, **kwargs)
         self._last_wheel_time = 0.0
@@ -674,10 +674,10 @@ class BaseSliderWidget(QWidget):
         self.duration_wheel_fast = 40  # Milliseconds
         self.duration_wheel_default = 180  # Milliseconds
 
-        self.layout = QHBoxLayout()
-        self.setLayout(self.layout)
-        self.layout.setContentsMargins(0, 0, 0, 0)
-        self.layout.setAlignment(Qt.AlignmentFlag.AlignVCenter)
+        self._layout = QHBoxLayout()
+        self.setLayout(self._layout)
+        self._layout.setContentsMargins(0, 0, 0, 0)
+        self._layout.setAlignment(Qt.AlignmentFlag.AlignVCenter)
 
         self.slider = CoreGradientSlider(continuous=continuous)
         self.slider.setOrientation(Qt.Orientation.Horizontal)
@@ -687,8 +687,8 @@ class BaseSliderWidget(QWidget):
         self.text.setFixedWidth(40)  # Expanded slightly to protect 3-decimal values
         self.text.editingFinished.connect(self._apply_text_value)
 
-        self.layout.addWidget(self.slider)
-        self.layout.addWidget(self.text)
+        self._layout.addWidget(self.slider)
+        self._layout.addWidget(self.text)
 
         self.slider.valueChanged.connect(self._handle_value_changed)
         self.slider.wheelEvent = self.customWheelEvent
@@ -697,7 +697,7 @@ class BaseSliderWidget(QWidget):
         self.big_increment = 5
         self.small_increment = 2
 
-    def _handle_value_changed(self):
+    def _handle_value_changed(self) -> None:
         self.update_text_display()
         self.valueChanged.emit(self.getValue())
 
@@ -709,7 +709,11 @@ class BaseSliderWidget(QWidget):
         """Return the slider's mapped value."""
         raise NotImplementedError
 
-    def customWheelEvent(self, event: QWheelEvent):
+    def setValue(self, value: float) -> None:
+        """Set the slider's mapped value."""
+        raise NotImplementedError
+
+    def customWheelEvent(self, event: QWheelEvent) -> None:
         """Apply wheel increments using the configured slider mode."""
         import time
 
@@ -750,19 +754,19 @@ class BaseSliderWidget(QWidget):
         """Return the slider's raw position."""
         return self.slider.value()
 
-    def setPosition(self, position):
+    def setPosition(self, position) -> None:
         """Set the slider's raw position."""
         self.slider.setValue(position)
 
-    def increase(self, value=1):
+    def increase(self, value=1) -> None:
         """Increase the slider position."""
         self.slider.setValue(self.slider.value() + value)
 
-    def decrease(self, value=1):
+    def decrease(self, value=1) -> None:
         """Decrease the slider position."""
         self.slider.setValue(self.slider.value() - value)
 
-    def _apply_text_value(self):
+    def _apply_text_value(self) -> None:
         text = self.text.text().strip()
         if text == "":
             self.update_text_display()
@@ -793,12 +797,12 @@ class BaseSliderWidget(QWidget):
 class Slider(BaseSliderWidget):
     """A slider with float value support using parameterized layouts."""
 
-    def __init__(self, continuous=True, *args, **kwargs):
+    def __init__(self, continuous=True, *args, **kwargs) -> None:
         """Initialize the linear value slider."""
-        super().__init__(*args, continuous=continuous, **kwargs)
+        super().__init__(continuous, *args, **kwargs)
         self.setMinMaxTicks(0, 1, 1)
 
-    def setMinMaxTicks(self, min_val, max_val, enumerator=1, denominator=1, default=0):
+    def setMinMaxTicks(self, min_val, max_val, enumerator=1, denominator=1, default=0) -> None:
         """Configure linear slider bounds and tick spacing."""
         self.min = min_val
         self.enumerator = enumerator
@@ -813,7 +817,7 @@ class Slider(BaseSliderWidget):
         self.setValue(default)
         self.slider.set_reference_value(self.getPosition())
 
-    def update_text_display(self):
+    def update_text_display(self) -> None:
         """Update the linear slider text display."""
         val = self.getValue()
         self.text.setText(str(int(val)) if val.is_integer() else f"{val:.2f}")
@@ -822,7 +826,7 @@ class Slider(BaseSliderWidget):
         """Return the linear slider value."""
         return self.slider.value() * self.enumerator / self.denominator + self.min
 
-    def setValue(self, value, duration=None):
+    def setValue(self, value, duration=None) -> None:
         """Set the linear slider value."""
         if duration is not None:
             self.slider.scroll_anim.setDuration(duration)
@@ -838,12 +842,12 @@ class Slider(BaseSliderWidget):
 class SliderLog(BaseSliderWidget):
     """A slider with float value support and a logarithmic value distribution."""
 
-    def __init__(self, continuous=True, *args, **kwargs):
+    def __init__(self, continuous=True, *args, **kwargs) -> None:
         """Initialize the logarithmic value slider."""
-        super().__init__(*args, continuous=continuous, **kwargs)
+        super().__init__(continuous, *args, **kwargs)
         self.setMinMaxSteps(1, 10, 100, 3)
 
-    def setMinMaxSteps(self, min_val, max_val, steps=100, default=1, precision=None):
+    def setMinMaxSteps(self, min_val, max_val, steps=100, default=1, precision=None) -> None:
         """Configure logarithmic slider bounds and step count."""
         self.min = min_val
         self.max = max_val
@@ -858,7 +862,7 @@ class SliderLog(BaseSliderWidget):
         self.setValue(default)
         self.slider.set_reference_value(self.getPosition())
 
-    def update_text_display(self):
+    def update_text_display(self) -> None:
         """Update the logarithmic slider text display."""
         val = self.getValue()
         self.text.setText(str(int(val)) if val.is_integer() else f"{val:.3f}")
@@ -871,7 +875,7 @@ class SliderLog(BaseSliderWidget):
             value = round(value, self.precision)
         return value
 
-    def setValue(self, value):
+    def setValue(self, value) -> None:
         """Set the logarithmic slider value."""
         fraction = math.log(value / self.min) / math.log(self.max / self.min)
         self.slider.setValue(round(fraction * self.steps))
@@ -880,9 +884,9 @@ class SliderLog(BaseSliderWidget):
 class AnimatedButton(QPushButton):
     """A button with animated hover and press."""
 
-    def __init__(self, text=None, base_color=None, *args, **kwargs):
+    def __init__(self, text=None, base_color=None, *args, **kwargs) -> None:
         """Initialize the animated push button."""
-        super().__init__(*args, text=text, **kwargs)
+        super().__init__(text, *args, **kwargs)
 
         # Colors (tweak these)
         if base_color is None:
@@ -907,24 +911,24 @@ class AnimatedButton(QPushButton):
 
         self.setStyleSheet(self._build_stylesheet(self._color, self._text_color))
 
-    def enterEvent(self, event):
+    def enterEvent(self, event) -> None:
         """Animate the button toward its hover color."""
         self._start_color_animation(self._hover_color, HOVER_DURATION // 2)
         super().enterEvent(event)
 
-    def leaveEvent(self, event):
+    def leaveEvent(self, event) -> None:
         """Animate the button toward its base color."""
         self._start_color_animation(self._base_color, HOVER_DURATION)
         super().leaveEvent(event)
 
-    def mousePressEvent(self, event):
+    def mousePressEvent(self, event) -> None:
         """Animate the button toward its pressed color."""
         # Animate background quickly and change text color instantly
         self._start_color_animation(self._pressed_color, PRESS_DURATION)
         self._set_text_color(self._pressed_text_color)
         super().mousePressEvent(event)
 
-    def mouseReleaseEvent(self, event):
+    def mouseReleaseEvent(self, event) -> None:
         """Restore the button color after a mouse release."""
         # Restore background and text color depending on mouse position
         target_bg = self._hover_color if self.underMouse() else self._base_color
@@ -932,7 +936,7 @@ class AnimatedButton(QPushButton):
         self._set_text_color(self._base_text_color)
         super().mouseReleaseEvent(event)
 
-    def _start_color_animation(self, target: QColor, duration: int):
+    def _start_color_animation(self, target: QColor, duration: int) -> None:
         self._anim.stop()
         self._anim.setDuration(duration)
         self._anim.setStartValue(QColor(self._color))
@@ -943,7 +947,7 @@ class AnimatedButton(QPushButton):
         """Return the button's current color."""
         return self._color
 
-    def setColor(self, color: QColor):
+    def setColor(self, color: QColor) -> None:
         """Set the button's current color."""
         self._color = QColor(color)
         self.setStyleSheet(self._build_stylesheet(self._color, self._text_color))
@@ -967,7 +971,7 @@ class AnimatedButton(QPushButton):
             }}
         """
 
-    def _set_text_color(self, color: QColor):
+    def _set_text_color(self, color: QColor) -> None:
         """Instantly updates the text color (no animation)."""
         self._text_color = QColor(color)
         self.setStyleSheet(self._build_stylesheet(self._color, self._text_color))
@@ -976,7 +980,7 @@ class AnimatedButton(QPushButton):
 class AnimatedToolButton(QToolButton):
     """A tool button with animated hover and press."""
 
-    def __init__(self, base_color=None, *args, **kwargs):
+    def __init__(self, base_color=None, *args, **kwargs) -> None:
         """Initialize the animated tool button."""
         super().__init__(*args, **kwargs)
 
@@ -1006,23 +1010,23 @@ class AnimatedToolButton(QToolButton):
         # For toggled (checkable) buttons
         self.toggled.connect(self._update_state_color)
 
-    def enterEvent(self, event):
+    def enterEvent(self, event) -> None:
         """Animate the tool button toward its hover color."""
         self._start_color_animation(self._hover_color, HOVER_DURATION // 2)
         super().enterEvent(event)
 
-    def leaveEvent(self, event):
+    def leaveEvent(self, event) -> None:
         """Animate the tool button toward its state color."""
         self._start_color_animation(self._get_base_state_color(), HOVER_DURATION)
         super().leaveEvent(event)
 
-    def mousePressEvent(self, event):
+    def mousePressEvent(self, event) -> None:
         """Animate the tool button toward its pressed color."""
         self._start_color_animation(self._pressed_color, PRESS_DURATION)
         self._set_text_color(self._pressed_text_color)
         super().mousePressEvent(event)
 
-    def mouseReleaseEvent(self, event):
+    def mouseReleaseEvent(self, event) -> None:
         """Restore the tool button color after a mouse release."""
         # After releasing, go back depending on hover/toggle state
         target_bg = self._hover_color if self.underMouse() else self._get_base_state_color()
@@ -1030,7 +1034,7 @@ class AnimatedToolButton(QToolButton):
         self._set_text_color(self._base_text_color)
         super().mouseReleaseEvent(event)
 
-    def _update_state_color(self, checked: bool):
+    def _update_state_color(self, checked: bool) -> None:
         """Immediately updates background when toggled."""
         target = self._checked_color if checked else self._base_color
         self._start_color_animation(target, HOVER_DURATION)
@@ -1041,7 +1045,7 @@ class AnimatedToolButton(QToolButton):
             return self._checked_color
         return self._base_color
 
-    def _start_color_animation(self, target: QColor, duration: int):
+    def _start_color_animation(self, target: QColor, duration: int) -> None:
         self._anim.stop()
         self._anim.setDuration(duration)
         self._anim.setStartValue(QColor(self._color))
@@ -1052,7 +1056,7 @@ class AnimatedToolButton(QToolButton):
         """Return the tool button's current color."""
         return self._color
 
-    def setColor(self, color: QColor):
+    def setColor(self, color: QColor) -> None:
         """Set the tool button's current color."""
         self._color = QColor(color)
         self.setStyleSheet(self._build_stylesheet(self._color, self._text_color))
@@ -1070,7 +1074,7 @@ class AnimatedToolButton(QToolButton):
             }}
         """
 
-    def _set_text_color(self, color: QColor):
+    def _set_text_color(self, color: QColor) -> None:
         self._text_color = QColor(color)
         self.setStyleSheet(self._build_stylesheet(self._color, self._text_color))
 
@@ -1078,7 +1082,7 @@ class AnimatedToolButton(QToolButton):
 class HoverLineEdit(QLineEdit):
     """A line edit with animated hover."""
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, **kwargs) -> None:
         """Initialize the hover-animated line edit."""
         super().__init__(*args, **kwargs)
 
@@ -1094,17 +1098,17 @@ class HoverLineEdit(QLineEdit):
         # Apply initial style
         self.setStyleSheet(self._build_stylesheet(self._color))
 
-    def enterEvent(self, event):
+    def enterEvent(self, event) -> None:
         """Animate the line edit toward its hover color."""
         self._start_color_animation(self._hover_color, HOVER_DURATION // 2)
         super().enterEvent(event)
 
-    def leaveEvent(self, event):
+    def leaveEvent(self, event) -> None:
         """Animate the line edit toward its base color."""
         self._start_color_animation(self._base_color, HOVER_DURATION)
         super().leaveEvent(event)
 
-    def _start_color_animation(self, target: QColor, duration: int):
+    def _start_color_animation(self, target: QColor, duration: int) -> None:
         self._anim.stop()
         self._anim.setDuration(duration)
         self._anim.setStartValue(QColor(self._color))
@@ -1115,7 +1119,7 @@ class HoverLineEdit(QLineEdit):
         """Return the line edit's current color."""
         return self._color
 
-    def setColor(self, color: QColor):
+    def setColor(self, color: QColor) -> None:
         """Set the line edit's current color."""
         self._color = QColor(color)
         self.setStyleSheet(self._build_stylesheet(self._color))
@@ -1134,13 +1138,13 @@ class HoverLineEdit(QLineEdit):
 class StyledContainer(QWidget):
     """Render a colored, optionally rounded container."""
 
-    def __init__(self, parent=None, bg_color=BASE_COLOR, radius=16.0):
+    def __init__(self, parent=None, bg_color=BASE_COLOR, radius=16.0) -> None:
         """Initialize the container appearance."""
         super().__init__(parent)
         self.bg_color = QColor(bg_color)
         self.radius = radius
 
-    def paintEvent(self, event):
+    def paintEvent(self, event) -> None:
         """Paint the rounded container background."""
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -1152,7 +1156,7 @@ class StyledContainer(QWidget):
 class StyledPill(QWidget):
     """Render a rounded pill with hover expansion."""
 
-    def __init__(self, parent=None, color=TEXT_PRIMARY, pad_x=2.0, pad_y=5.0):
+    def __init__(self, parent=None, color=TEXT_PRIMARY, pad_x=2.0, pad_y=5.0) -> None:
         """Initialize the pill appearance and geometry."""
         super().__init__(parent)
         self.color = QColor(color)
@@ -1168,12 +1172,12 @@ class StyledPill(QWidget):
         return self._hover_progress
 
     @hoverProgress.setter
-    def hoverProgress(self, val):
+    def hoverProgress(self, val) -> None:
         """Set the pill's hover animation progress."""
         self._hover_progress = val
         self.update()
 
-    def paintEvent(self, event):
+    def paintEvent(self, event) -> None:
         """Paint the expanded pill."""
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -1213,7 +1217,7 @@ class ModeSelector(QWidget):
         slide_duration=150,
         bg_radius: float = 14.0,
         bg_padding: int = 2,
-    ):
+    ) -> None:
         """Initialize the animated mode selector."""
         super().__init__(parent)
         self._items = list(items or [])
@@ -1298,7 +1302,7 @@ class ModeSelector(QWidget):
         return self._anim_progress
 
     @animProgress.setter
-    def animProgress(self, val):
+    def animProgress(self, val) -> None:
         """Set the selector's slide animation progress."""
         self._anim_progress = val
         if self._start_rect.isNull() or self._target_rect.isNull():
@@ -1335,7 +1339,7 @@ class ModeSelector(QWidget):
 
         self._handle_color_swap(val)
 
-    def _handle_color_swap(self, progress):
+    def _handle_color_swap(self, progress) -> None:
         target_text = self._current
         if progress >= 0.5:
             for btn in self._buttons:
@@ -1354,7 +1358,7 @@ class ModeSelector(QWidget):
                     elif btn.isChecked():
                         btn.setChecked(False)
 
-    def enterEvent(self, event):
+    def enterEvent(self, event) -> None:
         """Expand the selected mode pill on hover."""
         self._hover_anim.stop()
         self._hover_anim.setStartValue(self._pill.hoverProgress)
@@ -1362,7 +1366,7 @@ class ModeSelector(QWidget):
         self._hover_anim.start()
         super().enterEvent(event)
 
-    def leaveEvent(self, event):
+    def leaveEvent(self, event) -> None:
         """Restore the selected mode pill after hover."""
         self._hover_anim.stop()
         self._hover_anim.setStartValue(self._pill.hoverProgress)
@@ -1370,7 +1374,7 @@ class ModeSelector(QWidget):
         self._hover_anim.start()
         super().leaveEvent(event)
 
-    def addItems(self, items):
+    def addItems(self, items) -> None:
         """Add selectable mode items."""
         for text in items:
             btn = QPushButton(text, self._container)
@@ -1392,7 +1396,7 @@ class ModeSelector(QWidget):
         self._container.updateGeometry()
         QTimer.singleShot(50, self._position_pill_on_current)
 
-    def setCurrentText(self, text):
+    def setCurrentText(self, text) -> None:
         """Select a mode by text."""
         if self._current == text:
             return
@@ -1410,14 +1414,14 @@ class ModeSelector(QWidget):
         """Return the selected mode text."""
         return self._current
 
-    def _select_button_at_pos(self, pos):
+    def _select_button_at_pos(self, pos) -> None:
         container_pos = self._container.mapFrom(self, pos)
         for btn in self._buttons:
             if btn.geometry().contains(container_pos):
                 self.setCurrentText(btn.text())
                 break
 
-    def mousePressEvent(self, event):
+    def mousePressEvent(self, event) -> None:
         """Select a mode under the mouse press."""
         if event.button() == Qt.MouseButton.LeftButton:
             self._select_button_at_pos(event.position().toPoint())
@@ -1425,7 +1429,7 @@ class ModeSelector(QWidget):
         else:
             super().mousePressEvent(event)
 
-    def mouseMoveEvent(self, event):
+    def mouseMoveEvent(self, event) -> None:
         """Select a mode while dragging."""
         if event.buttons() & Qt.MouseButton.LeftButton:
             self._select_button_at_pos(event.position().toPoint())
@@ -1433,7 +1437,7 @@ class ModeSelector(QWidget):
         else:
             super().mouseMoveEvent(event)
 
-    def wheelEvent(self, event):
+    def wheelEvent(self, event) -> None:
         """Cycle through modes with the mouse wheel."""
         if not self._buttons:
             event.ignore()
@@ -1477,7 +1481,7 @@ class ModeSelector(QWidget):
             max(1, target.height()),
         )
 
-    def _animate_pill_to(self, btn: QPushButton):
+    def _animate_pill_to(self, btn: QPushButton) -> None:
         if btn is None:
             return
         target_rect = self._get_target_rect(btn)
@@ -1497,7 +1501,7 @@ class ModeSelector(QWidget):
         self._anim.start()
         self._pill.lower()
 
-    def _position_pill_on_current(self):
+    def _position_pill_on_current(self) -> None:
         cur = self._current
         if not cur and self._buttons:
             cur = self._buttons[0].text()
@@ -1511,7 +1515,7 @@ class ModeSelector(QWidget):
                 self._pill.lower()
                 break
 
-    def resizeEvent(self, event):
+    def resizeEvent(self, event) -> None:
         """Reposition the selector pill after resizing."""
         super().resizeEvent(event)
         QTimer.singleShot(0, self._position_pill_on_current)
@@ -1538,7 +1542,7 @@ class AboutDialog(QMessageBox):
         year="2026",
         license_type="MIT License",
         links=None,
-    ):
+    ) -> None:
         """Initialize a customizable, styled about dialog.
 
         :param links: Dict of {'Link Text': 'URL'}

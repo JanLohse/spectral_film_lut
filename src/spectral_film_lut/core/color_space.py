@@ -24,16 +24,16 @@ class ColorSpace:
 
     @cached_property
     def rgb_to_xyz(self) -> np.ndarray:
-        """Return the matrix that converts RGB values to CIE XYZ."""
+        """The matrix that converts RGB values to CIE XYZ."""
         return self._compute_rgb_to_xyz()
 
     @cached_property
     def xyz_to_rgb(self) -> np.ndarray:
-        """Return the matrix that converts CIE XYZ values to RGB."""
+        """The matrix that converts CIE XYZ values to RGB."""
         return np.linalg.inv(self.rgb_to_xyz)
 
     def _compute_rgb_to_xyz(self) -> np.ndarray:
-        def xy_to_xyz(x, y):
+        def xy_to_xyz(x: float, y: float) -> np.ndarray:
             return np.array([x / y, 1.0, (1 - x - y) / y])
 
         Xr, Yr, Zr = xy_to_xyz(self.r_x, self.r_y)
@@ -78,7 +78,7 @@ COLOR_SPACE_KEYS = Literal[
 """The available color spaces."""
 
 
-def rec_709_encoding(x):
+def rec_709_encoding(x: np.ndarray | float) -> np.ndarray | float:
     """Apply the Rec. 709 opto-electronic transfer function.
 
     Args:
@@ -91,7 +91,7 @@ def rec_709_encoding(x):
     return np.where(x < 0.018, 4.5 * x, 1.099 * x**0.45 - 0.099)
 
 
-def srgb_encoding(x):
+def srgb_encoding(x: np.ndarray | float) -> np.ndarray | float:
     """Apply the sRGB opto-electronic transfer function.
 
     Args:
@@ -104,7 +104,7 @@ def srgb_encoding(x):
     return np.where(x <= 0.0031308, 12.92 * x, 1.055 * x ** (1 / 2.4) - 0.055)
 
 
-def hlg_encoding(x, paper_white=203):
+def hlg_encoding(x: np.ndarray | float, paper_white: float = 203) -> np.ndarray | float:
     """Apply the HLG opto-electronic transfer function.
 
     Args:
@@ -122,7 +122,7 @@ def hlg_encoding(x, paper_white=203):
     return np.where(x <= 1 / 12, np.sqrt(3 * x), a * np.log(12 * x - b) + c)
 
 
-def pq_encoding(x, paper_white=203):
+def pq_encoding(x: np.ndarray | float, paper_white: float = 203) -> np.ndarray | float:
     """Apply the PQ (SMPTE ST 2084) opto-electronic transfer function.
 
     Args:

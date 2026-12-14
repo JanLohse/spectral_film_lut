@@ -11,9 +11,11 @@ import numpy as np
 from PySide6.QtCore import QSize, Qt, QThreadPool
 from PySide6.QtGui import QAction, QIcon, QImage, QPixmap
 from PySide6.QtWidgets import (
+    QCheckBox,
     QFileDialog,
     QGridLayout,
     QHBoxLayout,
+    QLabel,
     QMainWindow,
     QSizePolicy,
     QVBoxLayout,
@@ -22,6 +24,7 @@ from PySide6.QtWidgets import (
 
 from spectral_film_lut import BASE_DIR, __version__
 from spectral_film_lut.core.utils import apply_lut_tetrahedral_int, create_lut
+from spectral_film_lut.ui.filmstock_selector import FilmStockSelector
 from spectral_film_lut.ui.grain_generation import ExportGrainDialog
 from spectral_film_lut.ui.panels import (
     build_export_panel,
@@ -30,7 +33,15 @@ from spectral_film_lut.ui.panels import (
 )
 from spectral_film_lut.ui.state import collect_lut_settings
 from spectral_film_lut.ui.theme import BASE_COLOR, BORDER_RADIUS
-from spectral_film_lut.ui.widgets.controls import AboutDialog, Worker
+from spectral_film_lut.ui.widgets.controls import (
+    AboutDialog,
+    FileSelector,
+    ModeSelector,
+    Slider,
+    SliderLog,
+    WideComboBox,
+    Worker,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -46,7 +57,38 @@ def _load_image_data(src):
 class MainWindow(QMainWindow):
     """The main window of Raw2Film."""
 
-    def __init__(self, filmstocks):
+    mode: ModeSelector
+    input_colorspace_selector: WideComboBox
+    negative_selector: FilmStockSelector
+    output_gamut: WideComboBox
+    output_gamma: WideComboBox
+    print_selector: FilmStockSelector
+    image_selector: FileSelector
+    projector_kelvin: SliderLog
+    inversion_gamma: Slider
+    exp_comp: Slider
+    exp_wb: SliderLog
+    tint: Slider
+    push_pull: Slider
+    dye_inhibition: Slider
+    red_light: Slider
+    green_light: Slider
+    blue_light: Slider
+    lut_size: Slider
+    shadow_comp: Slider
+    color_masking: Slider
+    idealized_curve: QCheckBox
+    white_clip: QCheckBox
+    white_balance: QCheckBox
+    link_lights: QCheckBox
+    sat_adjust: Slider
+    adx_scale: WideComboBox
+    apd_intermediate: QCheckBox
+    filter_mode: WideComboBox
+    spectral_upsampling_method: WideComboBox
+    image: QLabel
+
+    def __init__(self, filmstocks) -> None:
         """Initialize the main window and its controls."""
         super().__init__()
 
@@ -78,7 +120,7 @@ class MainWindow(QMainWindow):
 
         self.side_counter = -1
 
-        def add_option(control, name=None, default=None, setter=None, tool_tip=None):
+        def add_option(control, name=None, default=None, setter=None, tool_tip=None) -> None:
             self.side_counter += 1
             sidelayout.addWidget(control, self.side_counter, 1)
             from PySide6.QtWidgets import QLabel
@@ -144,7 +186,7 @@ class MainWindow(QMainWindow):
 
         self.threadpool = QThreadPool()
 
-    def resizeEvent(self, event):
+    def resizeEvent(self, event) -> None:
         """Refresh the preview after the window is resized."""
         self.update_preview()
         super().resizeEvent(event)
@@ -155,7 +197,7 @@ class MainWindow(QMainWindow):
         kwargs = settings.create_kwargs(name=name, cube=cube)
         return create_lut(**kwargs)
 
-    def lights_changed(self, value):
+    def lights_changed(self, value) -> None:
         """Apply a light setting change and refresh the preview."""
         if self.link_lights.isChecked():
             if (
@@ -178,7 +220,7 @@ class MainWindow(QMainWindow):
         else:
             self.parameter_changed()
 
-    def print_light_changed(self):
+    def print_light_changed(self) -> None:
         """Update control availability after changing the print light."""
         if (
             self.print_selector.currentText() == "None"
@@ -195,22 +237,22 @@ class MainWindow(QMainWindow):
             self.link_lights.setDisabled(False)
         self.parameter_changed()
 
-    def print_output(self, s):
+    def print_output(self, s) -> None:
         """Handle print output notifications."""
         return
 
-    def update_finished(self):
+    def update_finished(self) -> None:
         """Allow preview updates to run after the worker finishes."""
         self.running = False
         if self.waiting:
             self.waiting = False
             self.parameter_changed()
 
-    def progress_fn(self, n):
+    def progress_fn(self, n) -> None:
         """Handle preview progress updates."""
         return
 
-    def parameter_changed(self):
+    def parameter_changed(self) -> None:
         """Queue a preview refresh when a parameter changes."""
         if self.running:
             self.waiting = True
@@ -227,10 +269,9 @@ class MainWindow(QMainWindow):
         """Load and normalize image data from a source path."""
         return _load_image_data(src)
 
-    def update_preview(self, verbose=False, *args, **kwargs):
+    def update_preview(self, verbose=False, *args, **kwargs) -> None:
         """Apply the current LUT and update the preview image."""
-        if verbose:
-            start = time.time()
+        start = time.time() if verbose else 0.0
         if self.image_selector.currentText() == "" or not os.path.isfile(
             self.image_selector.currentText()
         ):
@@ -256,7 +297,9 @@ class MainWindow(QMainWindow):
         lut = (lut * (2**8 - 1)).astype(np.uint8)
         image = apply_lut_tetrahedral_int(image, lut)
 
-        image = QImage(image, width, height, 3 * width, QImage.Format.Format_RGB888)
+        image = QImage(
+            memoryview(image), width, height, 3 * width, QImage.Format.Format_RGB888
+        ).copy()
         pixmap = QPixmap.fromImage(image)
 
         scaled_pixmap = pixmap.scaled(
@@ -270,7 +313,7 @@ class MainWindow(QMainWindow):
         if verbose:
             logger.info("Applied LUT in %.2f seconds", time.time() - start)
 
-    def save_lut(self):
+    def save_lut(self) -> None:
         """Generate and save a LUT to a user-selected file."""
         mode = self.mode.currentText()
         size = f"{self.lut_size.getValue():.0f}"
@@ -306,12 +349,12 @@ class MainWindow(QMainWindow):
         if ok:
             self.generate_lut(filename)
 
-    def export_noise(self):
+    def export_noise(self) -> None:
         """Open the film-grain export dialog."""
         dialog = ExportGrainDialog(self)
         dialog.exec()
 
-    def show_about(self):
+    def show_about(self) -> None:
         """Display application links and project information."""
         app_links = {
             "GitHub Page": "https://github.com/JanLohse/spectral_film_lut",

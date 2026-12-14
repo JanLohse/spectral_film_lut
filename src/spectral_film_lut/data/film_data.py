@@ -16,7 +16,7 @@ class FilmData:
     manufacturer: str
     film_type: Literal["positive", "negative"]
     stage: Literal["camera", "print"]
-    medium: Literal["cine", "photo"]
+    medium: str
     density_measure: DENSITY_MEASURE
     sensiometric_curve: list[dict[float, float]]
     year: int | None = None
