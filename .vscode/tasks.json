@@ -1,0 +1,51 @@
+
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "uv sync",
+            "type": "shell",
+            "command": "uv sync",
+            "problemMatcher": []
+        },
+        {
+            "label": "Install pre-commit hooks",
+            "type": "shell",
+            "command": "uv run pre-commit install",
+            "dependsOn": "uv sync",
+            "dependsOrder": "sequence",
+            "problemMatcher": []
+        },
+        {
+            "label": "Setup project",
+            "dependsOn": "Install pre-commit hooks",
+            "dependsOrder": "sequence",
+            "problemMatcher": []
+        },
+        {
+            "label": "Run tests",
+            "type": "shell",
+            "command": "uv run pytest",
+            "group": "test",
+            "problemMatcher": []
+        },
+        {
+            "label": "Run Ruff",
+            "type": "shell",
+            "command": "uv run ruff check .",
+            "problemMatcher": []
+        },
+        {
+            "label": "Run ty",
+            "type": "shell",
+            "command": "uv run ty check",
+            "problemMatcher": []
+        },
+        {
+            "label": "Serve documentation",
+            "type": "shell",
+            "command": "uv run zensical serve",
+            "problemMatcher": []
+        }
+    ]
+}

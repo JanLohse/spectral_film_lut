@@ -1,0 +1,14 @@
+
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Run Spectral Film LUT",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "spectral_film_lut",
+            "console": "integratedTerminal",
+            "justMyCode": true
+        }
+    ]
+}

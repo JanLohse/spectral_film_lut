@@ -77,11 +77,11 @@ preview = true
 [tool.ruff.lint.per-file-ignores]
 "tests/**/*.py" = ["assert"]
 "src/spectral_film_lut/ui/**/*.py" = [
-    "missing-type-function-argument",
-    "missing-type-args",
-    "missing-type-kwargs",
-    "missing-return-type-undocumented-public-function",
-    "missing-return-type-private-function",
+    "unannotated-parameter",
+    "unannotated-args",
+    "unannotated-kwargs",
+    "missing-return-annotation-for-public-function",
+    "missing-return-annotation-for-private-function",
     "any-type",
 ]
 "src/spectral_film_lut/__init__.py" = ["non-empty-init-module"]
