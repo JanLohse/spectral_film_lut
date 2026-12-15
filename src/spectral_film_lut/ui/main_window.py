@@ -53,6 +53,7 @@ logger = logging.getLogger(__name__)
 
 @lru_cache(maxsize=8)
 def _load_image_data(src):
+    logger.info("Loading image %s", src)
     image = iio.imread(src)
     if image.dtype == np.uint8:
         image = image.astype(np.uint16) * 255
@@ -294,17 +295,20 @@ class MainWindow(QMainWindow):
         """Load and normalize image data from a source path."""
         return _load_image_data(src)
 
-    def update_preview(self, verbose=False, *args, **kwargs) -> None:
+    def update_preview(self, *args, **kwargs) -> None:
         """Apply the current LUT and update the preview image."""
-        start = time.time() if verbose else 0.0
         if self.image_selector.currentText() == "" or not os.path.isfile(
             self.image_selector.currentText()
         ):
             return
 
+        src = self.image_selector.currentText()
+        start = None
+        if logger.isEnabledFor(logging.DEBUG):
+            start = time.perf_counter()
+            logger.debug("Updating preview (source=%s)", src)
         lut = self.generate_lut(cube=False)
 
-        src = self.image_selector.currentText()
         image = self.load_image_data(src)
         height, width, _ = image.shape
         image_widget_size = self.image.size() * self.devicePixelRatioF()
@@ -335,8 +339,8 @@ class MainWindow(QMainWindow):
         scaled_pixmap.setDevicePixelRatio(self.devicePixelRatioF())
 
         self.image.setPixmap(scaled_pixmap)
-        if verbose:
-            logger.info("Applied LUT in %.2f seconds", time.time() - start)
+        if start is not None:
+            logger.debug("Applied LUT to %s in %.2f seconds", src, time.perf_counter() - start)
 
     def save_lut(self) -> None:
         """Generate and save a LUT to a user-selected file."""

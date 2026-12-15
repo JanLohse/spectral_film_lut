@@ -8,6 +8,7 @@ from PySide6.QtCore import QSize
 from PySide6.QtGui import QIcon
 
 from spectral_film_lut import BASE_DIR, __version__
+from spectral_film_lut.logging_config import setup_logging
 from spectral_film_lut.ui.splash import launch_splash_screen
 
 
@@ -17,6 +18,9 @@ def run(exit_immediately: bool = False) -> None:
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("jan_lohse.spectral_film_lut")
 
     app, splash_screen = launch_splash_screen("Spectral Film LUT", __version__)
+    app.setApplicationName("Spectral Film LUT")
+    app.setOrganizationName("JanLohse")
+    setup_logging()
 
     icon = QIcon()
     for size in [256, 128, 64, 48, 32, 16]:

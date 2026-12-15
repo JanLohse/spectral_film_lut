@@ -28,6 +28,20 @@ Press **F5** and select **Run Spectral Film LUT** to start the application with 
 
 Use **Ctrl+F5** to run the application without debugging.
 
+By default, the application uses production logging settings: INFO-and-higher records are written to a rotating log file, without terminal output.
+
+To enable development logging, set the `APP_ENV` environment variable to `development`. This enables DEBUG-level logging to both the log file and the integrated terminal.
+
+The VS Code launch configuration sets this variable automatically when using F5 or Ctrl+F5.
+
+To enable development logging when launching the application manually:
+
+```bash
+APP_ENV=development uv run python -m spectral_film_lut
+```
+
+Log files are stored in `~/.spectral_film_lut/logs/`.
+
 ### Code formatting and linting
 
 Python files are automatically formatted with Ruff when saved. The editor also displays a 100-character line-length guide.

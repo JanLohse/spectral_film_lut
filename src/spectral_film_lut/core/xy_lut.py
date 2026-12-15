@@ -583,7 +583,8 @@ def _evaluate_xyz_to_sd(
             return np.nan_to_num(spec_values, nan=0.0, posinf=0.0, neginf=0.0)
     except Exception:
         logger.debug(
-            "Vectorized spectrum evaluation failed; falling back to element-wise evaluation."
+            "Vectorized spectrum evaluation failed; falling back to element-wise evaluation.",
+            exc_info=True,
         )
 
     # Point-by-point fallback loop for methods expecting single 1D vectors (Smits, Otsu)

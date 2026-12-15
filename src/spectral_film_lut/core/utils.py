@@ -281,7 +281,6 @@ def create_lut(
     lut_size: int = 33,
     name: str = "test",
     cube: bool = True,
-    verbose: bool = False,
     linear_scaling: float = 1.0,
     filter_mode: str | None = None,
     **kwargs: Unpack[FilmConversionOptions],
@@ -294,7 +293,6 @@ def create_lut(
         lut_size: Size of the output LUT grid.
         name: Name and base filename of the LUT.
         cube: Write a `.cube` file instead of returning the table.
-        verbose: Print creation status.
         linear_scaling: Scale applied to the LUT input grid.
         filter_mode: `oversampling`, `shift`, or `None`.
         **kwargs: Arguments passed to `film_conversion`.
@@ -308,7 +306,17 @@ def create_lut(
         - `None`: Standard N-cube evaluation.
 
     """
-    start = time.time()
+    start = None
+    if logger.isEnabledFor(logging.DEBUG):
+        start = time.perf_counter()
+        logger.debug(
+            "Generating LUT (name=%s, size=%d, cube=%s, filter_mode=%s, mode=%s)",
+            name,
+            lut_size,
+            cube,
+            filter_mode,
+            kwargs.get("mode", "full"),
+        )
 
     # Construct evaluation grid
     if filter_mode is None:
@@ -348,16 +356,17 @@ def create_lut(
         table = np.median(corners, axis=0)
 
     if not cube:
-        if verbose:
-            logger.info("Created LUT in %.4f seconds", time.time() - start)
+        if start is not None:
+            logger.debug("Created LUT table in %.4f seconds", time.perf_counter() - start)
         return table
 
     lut = colour.LUT3D(table=table, name=name)
     path = f"{name}.cube"
     colour.io.write_LUT(lut, path)
+    logger.info("Saved LUT to %s", path)
 
-    if verbose:
-        logger.info("Created %s in %.4f seconds", path, time.time() - start)
+    if start is not None:
+        logger.debug("Created %s in %.4f seconds", path, time.perf_counter() - start)
 
     return path
 

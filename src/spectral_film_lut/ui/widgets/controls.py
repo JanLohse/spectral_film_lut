@@ -1,7 +1,7 @@
 """Additional GUI objects used by Spectral Film LUT."""
 
+import logging
 import math
-import sys
 import traceback
 from pathlib import Path
 
@@ -61,6 +61,8 @@ from spectral_film_lut.ui.theme import (
     TEXT_PRIMARY,
     TEXT_SECONDARY,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class RoundedScrollArea(QScrollArea):
@@ -248,10 +250,10 @@ class Worker(QRunnable):
         """Execute the worker callback and emit its signals."""
         try:
             result = self.fn(*self.args, **self.kwargs)
-        except Exception:
-            traceback.print_exc()
-            exctype, value = sys.exc_info()[:2]
-            self.signals.error.emit((exctype, value, traceback.format_exc()))
+        except Exception as error:
+            callback_name = getattr(self.fn, "__qualname__", type(self.fn).__qualname__)
+            logger.exception("Background worker callback %s failed", callback_name)
+            self.signals.error.emit((type(error), error, traceback.format_exc()))
         else:
             self.signals.result.emit(result)
         finally:
