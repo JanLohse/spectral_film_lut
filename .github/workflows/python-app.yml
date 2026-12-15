@@ -33,7 +33,7 @@ jobs:
           sudo apt-get install -y libegl1 libgl1
 
       - name: Install test dependencies
-        run: uv sync --group dev
+        run: uv sync --locked --group dev
 
       - name: Run pytest
         env:
@@ -100,7 +100,7 @@ jobs:
           enable-cache: true
 
       - name: Install dependencies
-        run: uv sync
+        run: uv sync --locked
 
       - name: Generate documentation
         run: |
@@ -199,7 +199,7 @@ jobs:
           enable-cache: true
 
       - name: Install PyInstaller and local package
-        run: uv sync --no-dev --group install
+        run: uv sync --locked --no-dev --group install
 
       - name: Install Qt runtime dependencies
         if: matrix.os == 'ubuntu-22.04'

@@ -24,6 +24,11 @@ from PySide6.QtWidgets import (
 
 from spectral_film_lut import BASE_DIR, __version__
 from spectral_film_lut.core.utils import apply_lut_tetrahedral_int, create_lut
+from spectral_film_lut.ui.control_state import (
+    CONTROL_DISABLE_RULES,
+    ControlContext,
+    disabled_controls,
+)
 from spectral_film_lut.ui.filmstock_selector import FilmStockSelector
 from spectral_film_lut.ui.grain_generation import ExportGrainDialog
 from spectral_film_lut.ui.panels import (
@@ -102,6 +107,7 @@ class MainWindow(QMainWindow):
         self.setWindowIcon(icon)
 
         self.filmstocks = filmstocks
+        self._control_labels: dict[int, QLabel] = {}
 
         pagelayout = QHBoxLayout()
         left_layout = QVBoxLayout()
@@ -123,11 +129,12 @@ class MainWindow(QMainWindow):
         def add_option(control, name=None, default=None, setter=None, tool_tip=None) -> None:
             self.side_counter += 1
             sidelayout.addWidget(control, self.side_counter, 1)
-            from PySide6.QtWidgets import QLabel
 
             label = QLabel(name)
             label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
             sidelayout.addWidget(label, self.side_counter, 0)
+            if name is not None:
+                self._control_labels[id(control)] = label
             if default is not None and setter is not None:
                 label.mouseDoubleClickEvent = lambda *args: setter(default)
                 setter(default)
@@ -141,10 +148,12 @@ class MainWindow(QMainWindow):
         left_layout.insertWidget(0, self.mode)
 
         self.input_colorspace_selector.currentTextChanged.connect(self.parameter_changed)
+        self.negative_selector.currentTextChanged.connect(self.control_state_changed)
         self.negative_selector.currentTextChanged.connect(self.parameter_changed)
         self.output_gamut.currentTextChanged.connect(self.parameter_changed)
         self.output_gamma.currentTextChanged.connect(self.parameter_changed)
-        self.print_selector.currentTextChanged.connect(self.print_light_changed)
+        self.print_selector.currentTextChanged.connect(self.control_state_changed)
+        self.print_selector.currentTextChanged.connect(self.parameter_changed)
         self.image_selector.textChanged.connect(self.parameter_changed)
         self.projector_kelvin.valueChanged.connect(self.parameter_changed)
         self.inversion_gamma.valueChanged.connect(self.parameter_changed)
@@ -159,12 +168,15 @@ class MainWindow(QMainWindow):
         self.lut_size.valueChanged.connect(self.parameter_changed)
         self.shadow_comp.valueChanged.connect(self.parameter_changed)
         self.color_masking.valueChanged.connect(self.parameter_changed)
+        self.idealized_curve.stateChanged.connect(self.control_state_changed)
         self.idealized_curve.stateChanged.connect(self.parameter_changed)
         self.white_clip.stateChanged.connect(self.parameter_changed)
         self.white_balance.stateChanged.connect(self.parameter_changed)
+        self.mode.currentTextChanged.connect(self.control_state_changed)
         self.mode.currentTextChanged.connect(self.parameter_changed)
         self.sat_adjust.valueChanged.connect(self.parameter_changed)
         self.adx_scale.currentTextChanged.connect(self.parameter_changed)
+        self.apd_intermediate.stateChanged.connect(self.control_state_changed)
         self.apd_intermediate.stateChanged.connect(self.parameter_changed)
         self.filter_mode.currentTextChanged.connect(self.parameter_changed)
         self.spectral_upsampling_method.currentTextChanged.connect(self.parameter_changed)
@@ -185,6 +197,7 @@ class MainWindow(QMainWindow):
         self.addAction(about_action)
 
         self.threadpool = QThreadPool()
+        self.update_control_states()
 
     def resizeEvent(self, event) -> None:
         """Refresh the preview after the window is resized."""
@@ -220,22 +233,34 @@ class MainWindow(QMainWindow):
         else:
             self.parameter_changed()
 
-    def print_light_changed(self) -> None:
-        """Update control availability after changing the print light."""
-        if (
-            self.print_selector.currentText() == "None"
-            or "Inversion" in self.print_selector.currentText()
-        ):
-            self.red_light.setDisabled(True)
-            self.green_light.setDisabled(True)
-            self.blue_light.setDisabled(True)
-            self.link_lights.setDisabled(True)
-        else:
-            self.red_light.setDisabled(False)
-            self.green_light.setDisabled(False)
-            self.blue_light.setDisabled(False)
-            self.link_lights.setDisabled(False)
-        self.parameter_changed()
+    def control_state_changed(self) -> None:
+        """Refresh control availability when pipeline settings change."""
+        self.update_control_states()
+
+    def update_control_states(self) -> None:
+        """Enable only controls used by the current LUT pipeline."""
+        negative_film = self.filmstocks[self.negative_selector.currentText()]
+        print_name = self.print_selector.currentText()
+        print_film = self.filmstocks[print_name]
+        has_print_film = print_film is not None
+        output_film = print_film if has_print_film else negative_film
+        context = ControlContext(
+            mode=self.mode.currentText(),
+            has_print_film=has_print_film,
+            inversion="Inversion" in print_name,
+            apd_intermediate=self.apd_intermediate.isChecked(),
+            idealized_curve=self.idealized_curve.isChecked(),
+            negative_density_measure=negative_film.density_measure,
+            output_density_measure=output_film.density_measure,
+        )
+        disabled = disabled_controls(context)
+        for control in CONTROL_DISABLE_RULES:
+            widget = getattr(self, control)
+            enabled = control not in disabled
+            widget.setEnabled(enabled)
+            label = self._control_labels.get(id(widget))
+            if label is not None:
+                label.setEnabled(enabled)
 
     def print_output(self, s) -> None:
         """Handle print output notifications."""

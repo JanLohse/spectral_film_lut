@@ -34,6 +34,8 @@ TEXT_PRIMARY = oklch_to_hex(0.9)
 """The primary text color."""
 TEXT_SECONDARY = oklch_to_hex(0.7)
 """The secondary text color."""
+TEXT_DISABLED = oklch_to_hex(0.52)
+"""The text color for disabled controls."""
 LINEEDIT_COLOR = oklch_to_hex(0.24675)
 """The color of line edit widgets."""
 SCROLLBAR_HOVER_COLOR = oklch_to_hex(0.24)
@@ -77,6 +79,10 @@ QWidget {{
     border-radius: {BUTTON_RADIUS}px;
 }}
 
+QWidget:disabled {{
+    color: {TEXT_DISABLED};
+}}
+
 /* Button */
 QPushButton, QComboBox, QToolButton {{
     padding: 3px;
@@ -94,7 +100,7 @@ QPushButton:disabled,
 QComboBox:disabled,
 QToolButton:disabled,
 AnimatedButton:disabled {{
-    color: {TEXT_SECONDARY};
+    color: {TEXT_DISABLED};
 }}
 
 /* ComboBox */
@@ -179,6 +185,27 @@ QCheckBox::indicator:checked {{
 
 QCheckBox::indicator:indeterminate {{
     image: url("{BASE_DIR}/resources/checkbox_halfway.svg");
+}}
+
+QCheckBox:disabled {{
+    color: {TEXT_DISABLED};
+}}
+
+QCheckBox::indicator:unchecked:disabled {{
+    image: url("{BASE_DIR}/resources/checkbox_unchecked_disabled.svg");
+}}
+
+QCheckBox::indicator:checked:disabled {{
+    image: url("{BASE_DIR}/resources/checkbox_checked_disabled.svg");
+}}
+
+QCheckBox::indicator:indeterminate:disabled {{
+    image: url("{BASE_DIR}/resources/checkbox_halfway_disabled.svg");
+}}
+
+QLineEdit:disabled {{
+    background-color: {BASE_COLOR};
+    color: {TEXT_DISABLED};
 }}
 
 /* MenuBar */
