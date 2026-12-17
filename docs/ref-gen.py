@@ -24,6 +24,7 @@ SPECIAL_CAPS = {
     "IV",
     "XY",
     "LUT",
+    "UI",
 }  # always uppercase
 
 TAG_MAPPING = {
@@ -59,9 +60,9 @@ TAG_MAPPING = {
 ALTERNATE_TAGS = {"Data", "Film Stock"}  # if no other tags are matched
 
 TAG_TO_ICON = [
+    ("UI", "app-window"),
     ("Color Science", "palette"),
     ("Film Stock", "film"),
-    ("UI", "app-window"),
     ("Data", "database"),
     ("Util", "tool-case"),
     ("Reference", "puzzle"),
@@ -107,12 +108,14 @@ def get_paths(py_file: Path) -> tuple[str, Path, str]:
     return module, out_file, display_name
 
 
-def get_tags(name: str) -> list[str]:
-    """Return documentation tags inferred from a module name."""
+def get_tags(name: str, module_path: Path) -> list[str]:
+    """Return documentation tags inferred from a module name and its package."""
     tags = {"Reference"}  # always present
     name_lower = name.lower()
 
-    found_any = False
+    found_any = bool(module_path.parts and module_path.parts[0] == "ui")
+    if found_any:
+        tags.add("UI")
 
     for tag, keywords in TAG_MAPPING.items():
         for kw in keywords:
@@ -147,7 +150,7 @@ def write_file(py_file: Path) -> None:
 
     all_names = py_file.name + out_file.name + display_name.lower()
 
-    tags = get_tags(all_names)
+    tags = get_tags(all_names, py_file.relative_to(SRC_DIR))
 
     tag_block = "\n".join(f"  - {t}" for t in tags)
 

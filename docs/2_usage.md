@@ -21,8 +21,8 @@ If you want to use the Grain LUT, the following node tree is recommended.
 It is important to set the correct offset of -43, so that the grain does not alter overall brightness.
 Import the grain overlay as a matte from the media pool tab.
 
-It is important that all LUTs where exported with the same ADX d-max setting, and that the grain and print LUTs where made
-for that specific negative film stock.
+When APD intermediate is disabled, all LUTs must be exported with the same ADX d-max setting, and the grain and print LUTs
+must be made for that specific negative film stock.
 The grain overlay is generated independent of film stock selection, and only affected by the simulated frame size.
 
 To manually alter the grain intensity, change the gain on the unlabeled node between the multiplicative and the additive layer mixers.

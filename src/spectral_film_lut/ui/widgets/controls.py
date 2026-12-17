@@ -1,7 +1,7 @@
 """Additional GUI objects used by Spectral Film LUT."""
 
+import logging
 import math
-import sys
 import traceback
 from pathlib import Path
 
@@ -57,9 +57,12 @@ from spectral_film_lut.ui.theme import (
     OUTLINE_COLOR,
     PRESS_DURATION,
     PRESSED_COLOR,
+    TEXT_DISABLED,
     TEXT_PRIMARY,
     TEXT_SECONDARY,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class RoundedScrollArea(QScrollArea):
@@ -184,6 +187,10 @@ class WideComboBox(QComboBox):
             background-color: {bg};
             color: {fg};
         }}
+        WideComboBox:disabled {{
+            background-color: transparent;
+            color: {TEXT_DISABLED};
+        }}
         """
 
     def _set_text_color(self, color: QColor) -> None:
@@ -243,10 +250,10 @@ class Worker(QRunnable):
         """Execute the worker callback and emit its signals."""
         try:
             result = self.fn(*self.args, **self.kwargs)
-        except Exception:
-            traceback.print_exc()
-            exctype, value = sys.exc_info()[:2]
-            self.signals.error.emit((exctype, value, traceback.format_exc()))
+        except Exception as error:
+            callback_name = getattr(self.fn, "__qualname__", type(self.fn).__qualname__)
+            logger.exception("Background worker callback %s failed", callback_name)
+            self.signals.error.emit((type(error), error, traceback.format_exc()))
         else:
             self.signals.result.emit(result)
         finally:
@@ -534,6 +541,8 @@ class CoreGradientSlider(QSlider):
         """Paint the slider groove and handle."""
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        opacity = 0.4 if not self.isEnabled() else 1.0
+        painter.setOpacity(opacity)
 
         horizontal_padding = float(self.horizontal_padding)
         groove_thickness = float(self.get_groove_thickness())
@@ -599,6 +608,7 @@ class CoreGradientSlider(QSlider):
                 handle_bg_width * 2.0,
                 groove_thickness * 2.0,
             )
+            painter.setOpacity(1.0)
             painter.setBrush(self.base_color)
             painter.drawRect(handle_bg_rect)
 
@@ -612,6 +622,7 @@ class CoreGradientSlider(QSlider):
                 handle_width * 2.0,
                 handle_length * 2.0,
             )
+            painter.setOpacity(opacity)
             painter.setBrush(self.handle_color)
             painter.drawRoundedRect(handle_rect, handle_width, handle_width)
         else:
@@ -622,6 +633,7 @@ class CoreGradientSlider(QSlider):
 
             painter.setBrush(self.handle_color)
             painter.drawEllipse(handle_center, hover_radius, hover_radius)
+            painter.setOpacity(1.0)
             painter.setBrush(self.base_color)
             painter.drawEllipse(handle_center, inner_radius, inner_radius)
 
@@ -967,7 +979,7 @@ class AnimatedButton(QPushButton):
 
             AnimatedButton:disabled {{
                 background-color: transparent;
-                color: {TEXT_SECONDARY};
+                color: {TEXT_DISABLED};
             }}
         """
 
@@ -1072,6 +1084,10 @@ class AnimatedToolButton(QToolButton):
                 background-color: {bg};
                 color: {fg};
             }}
+            QToolButton:disabled {{
+                background-color: transparent;
+                color: {TEXT_DISABLED};
+            }}
         """
 
     def _set_text_color(self, color: QColor) -> None:
@@ -1131,6 +1147,10 @@ class HoverLineEdit(QLineEdit):
         return f"""
             QLineEdit {{
                 background-color: {bg};
+            }}
+            QLineEdit:disabled {{
+                background-color: {BASE_COLOR};
+                color: {TEXT_DISABLED};
             }}
         """
 
